@@ -20,6 +20,7 @@ import bitwig.obf.dKO; // a drag moving over a drop target (6.1.4: dJz)
 import bitwig.obf.dKQ; // a drop (6.1.4: dJB)
 import bitwig.obf.dKe; // a press that can become a drag (6.1.4: dIR)
 import bitwig.obf.dKj; // a drop target (6.1.4: dIW)
+import bitwig.obf.dLw; // a menu row with a tick (6.1.4: dKj)
 import bitwig.obf.dLb; // a mouse move while pressed (6.1.4: dJM)
 import bitwig.obf.dLc; // a wheel or trackpad scroll (6.1.4: dJN)
 import bitwig.obf.dMg; // a right-click menu (6.1.4: dKW)
@@ -35,6 +36,7 @@ import bitwig.obf.dzS; // what can take the keyboard focus (6.1.4: dyC)
 import bitwig.obf.eeP; // a one-line text editor (6.1.4: ecV)
 import bitwig.obf.eea; // a text editor's buffer (6.1.4: ecg)
 import bitwig.obf.egT; // a theme colour (6.1.4: eeY)
+import bitwig.obf.ekq; // a list's style: its colours (6.1.4: eiy)
 import bitwig.obf.epR; // what a drag carries, as a drop target sees it (6.1.4: eob)
 import bitwig.obf.epY; // what a drag carries (6.1.4: eoh)
 import bitwig.obf.eqD; // a key (6.1.4: eoO)
@@ -49,8 +51,11 @@ import bml.browser.Panel;
 import com.bitwig.base.geom.Gvk; // a widget size (6.1.4: tfK)
 import com.bitwig.windowing_system.HCJ; // a drop's result: sxw NOT_ALLOWED, oUy COPY (6.1.4: Wkj)
 import com.bitwig.base.geom.hGj; // an axis (6.1.4: IBe)
+import com.bitwig.flt.widget.theme.s2o; // the window's theme, with the browser's list style (6.1.4: Hpk)
 import com.bitwig.graphics.OMF; // a font (6.1.4: Hpk)
+import com.bitwig.graphics.aiY; // an icon or image, drawn in the surface's colour (6.1.4: BrJ)
 import com.bitwig.graphics.mew; // Bitwig's drawing surface (6.1.4: SYo)
+import com.softsystems.simplebrowser.model.Appearance;
 import com.softsystems.simplebrowser.model.Category;
 import com.softsystems.simplebrowser.model.Collections;
 import com.softsystems.simplebrowser.model.Folders;
@@ -107,6 +112,9 @@ final class BrowserWidget extends dws implements dsF {
     private static final double DIVIDER_GRAB = 4;
     private static final double RADIUS = 3;
     private static final double NAV = 18;  // each of the ‹ › buttons in the title bar
+    private static final double ICON = 14; // a sidebar row's icon
+    private static final double ICON_GAP = 5;
+    private static final double SWATCH = 9; // a collection's colour square
 
     private static final String SIDE_WIDTH = "sideWidth";
     private static final String LAST_NODE = "lastNode";
@@ -150,12 +158,19 @@ final class BrowserWidget extends dws implements dsF {
     private boolean droppedHere;                           // that drag ended on a collection
     private String dropCollection;                         // the collection a drag is over, or null
     private epR dropData;                                  // what that drag carries
+    private boolean dropInList;                            // that drag is over the shown collection's list
+    private int dropGroup = -1;                            // and over this group of it (-1: the list as a whole)
     private final dKj drop = new CollectionDrop();
+    private final Map<String, Double> iconWidths = new HashMap<>(); // each icon's width at scale 1; -1: Bitwig has none
+    private ContentLocation projectPlace;                  // the PLACES row for the project's folder
     private History history;                               // this panel's back and forward, kept in its state
     private List<Group> arranged;                          // unfiltered as the options show it, kept while typing
     private List<Group> arrangedFrom;
     private ListOptions arrangedWith;
     private final Runnable collectionsListener = () -> safely("showing the changed collections", this::collectionsChanged);
+    private final Runnable appearanceListener = () -> safely("showing the changed icons", () -> {
+        if (panel.live()) Gcw();
+    });
     private long lastPaintFailure;
 
     private BrowserWidget() {
@@ -183,6 +198,8 @@ final class BrowserWidget extends dws implements dsF {
         refreshCollections();
         CollectionStore.listen(collectionsListener);
         panel.onDispose(() -> CollectionStore.unlisten(collectionsListener));
+        AppearanceStore.listen(appearanceListener);
+        panel.onDispose(() -> AppearanceStore.unlisten(appearanceListener));
         String last = SimpleBrowser.SETTINGS.get(LAST_NODE, Category.INSTRUMENTS.nodeId());
         go(exists(last) ? last : Category.INSTRUMENTS.nodeId());
     }
@@ -371,32 +388,68 @@ final class BrowserWidget extends dws implements dsF {
 
     // ---------- Painting ----------
 
-    /** Colours and font for one paint, from Bitwig's theme so the view follows it. */
+    /**
+     * Colours and font for one paint. The colours are those of Bitwig's own browser list (the list
+     * style its theme gives the browser), so the view looks like Bitwig's browser and follows a
+     * theme. Each falls back to Bitwig's theme colour of that name, then to one made from the text
+     * colour.
+     */
     private final class Look {
         final OMF font = kI_().sxw(LCC(), BrowserWidget.this); // the widget's theme font, as a label's
         final double ascent = font.sxw().sxw();
         final double descent = font.sxw().PDZ();
-        final iK text = gLb().sxw(BrowserWidget.this);         // the theme's text colour
+        private final ekq style = browserStyle();
+        final iK text = resolve(style == null ? null : style.gou(), "Dark tree text", gLb().sxw(BrowserWidget.this));
+        final iK selectedText = resolve(style == null ? null : style.Skw(), "Dark tree text (selected)", text);
+        final iK background = opaque(resolve(style == null ? null : style.Nr(), "Grey 0", null),
+                themeColour("Grey 0", iK.sxw(15, 15, 15)));
+        final iK selection = resolve(style == null ? null : style.cAX(), "Dark tree background (selected)", text.sxw(0.2F));
+        final iK standby = resolve(style == null ? null : style.o1j(), "Dark tree background (standby selected)", text.sxw(0.12F));
         final iK dim = text.sxw(0.55F);
         final iK faint = text.sxw(0.35F);
-        final iK background = colour("Grey 1", iK.sxw(38, 38, 38));
-        final iK separator = colour("Tree Separator", text.sxw(0.12F));
+        final iK separator = text.sxw(0.1F);
         final iK groupBar = text.sxw(0.06F);
-        final iK selection = colour("Selected Tree Item Background", text.sxw(0.2F));
-        final iK dropTarget = text.sxw(0.32F);                  // a collection a drag is over
+        final iK dropTarget = selection.sxw(0.7F);  // a collection a drag is over, in the sidebar
+        final iK dropArea = selection.sxw(0.22F);   // the list, or the group of it, a drag is over
 
-        private iK colour(String name, iK fallback) {
+        /** The style's colour, else the theme's colour of that name, else the fallback. */
+        private iK resolve(egT styled, String name, iK fallback) {
             try {
-                egT c = jl_().Qm2().sxw(name); // the theme's colour of that name
-                iK resolved = c == null ? null : c.sxw(BrowserWidget.this);
-                return resolved == null ? fallback : resolved;
+                iK c = styled == null ? null : styled.sxw(BrowserWidget.this);
+                if (c != null) return c;
             } catch (Throwable t) {
-                return fallback;
+                // the theme's own colour below
             }
+            return themeColour(name, fallback);
+        }
+
+        /** A background must hide what is under it (the pinned header covers rows). */
+        private iK opaque(iK c, iK fallback) {
+            return c != null && c.o1j() >= 250 ? c : fallback; // o1j(): alpha, 0-255
         }
 
         double baseline(double top, double height) {
             return top + (height + ascent - descent) / 2;
+        }
+    }
+
+    /** The list style Bitwig's theme gives its browser's results, or null. */
+    private ekq browserStyle() {
+        try {
+            return jl_() instanceof s2o theme ? theme.sxy().VWV() : null; // jl_(): the window's theme
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** Bitwig's theme colour of that name ("Panel Red"), or the fallback. */
+    private iK themeColour(String name, iK fallback) {
+        try {
+            egT c = jl_().Qm2().sxw(name); // the theme's colour of that name
+            iK resolved = c == null ? null : c.sxw(this);
+            return resolved == null ? fallback : resolved;
+        } catch (Throwable t) {
+            return fallback;
         }
     }
 
@@ -450,11 +503,16 @@ final class BrowserWidget extends dws implements dsF {
                 text(g, k, r.label(), px(PAD) + px(ARROW), y, row, right - px(PAD + ARROW + PAD), k.faint);
                 continue;
             }
-            if (r.id().equals(side.selected())) roundRect(g, px(4), y + 1, right - px(8), row - 2, k.selection);
+            boolean selected = r.id().equals(side.selected());
+            if (selected) roundRect(g, px(4), y + 1, right - px(8), row - 2, k.standby);
             if (dropCollection != null && r.id().equals(COLLECTION + dropCollection)) roundRect(g, px(4), y + 1, right - px(8), row - 2, k.dropTarget);
             double arrowX = px(PAD) + px(INDENT) * r.depth();
             if (r.expandable()) arrow(g, arrowX, y, row, r.expanded(), k.dim);
             double labelX = arrowX + px(ARROW);
+            if (hasIcon(r.id())) {
+                paintSideIcon(g, k, r, labelX, y, row, selected);
+                labelX += px(ICON + ICON_GAP);
+            }
             double countRight = right - px(PAD);
             double labelMax = countRight - labelX;
             if (r.count() >= 0) {
@@ -463,7 +521,71 @@ final class BrowserWidget extends dws implements dsF {
                 g.sxw(countRight - cw, k.baseline(y, row), count, k.faint);
                 labelMax -= cw + px(6);
             }
-            text(g, k, r.label(), labelX, y, row, labelMax, k.text);
+            text(g, k, r.label(), labelX, y, row, labelMax, selected ? k.selectedText : k.text);
+        }
+    }
+
+    /** Whether a sidebar row has an icon: a category (not its groups), a place or folder, a collection, New collection. */
+    private static boolean hasIcon(String id) {
+        if (Category.ofNode(id) != null) return Category.groupOfNode(id) == null;
+        return id.startsWith(PLACE) || id.startsWith(COLLECTION) || id.equals(NEW_COLLECTION);
+    }
+
+    /**
+     * A sidebar row's icon: the one the user chose, else its default. A collection shows a square
+     * in its colour (Ableton's way) unless it has an icon, which then takes its colour.
+     */
+    private void paintSideIcon(mew g, Look k, SideTree.Row r, double x, double y, double row, boolean selected) {
+        double size = px(ICON), top = y + (row - size) / 2;
+        Appearance a = AppearanceStore.get();
+        String colourName = a.colour(r.id());
+        iK colour = colourName == null ? null : themeColour(colourName, null);
+        String chosen = a.icon(r.id());
+        if (r.id().startsWith(COLLECTION) && chosen == null) {
+            double s = px(SWATCH);
+            g.oUy(colour != null ? colour : k.faint);
+            g.upb(x + (size - s) / 2, top + (size - s) / 2, s, s, px(2)); // fill a rounded rectangle
+            return;
+        }
+        String path = chosen != null ? chosen : defaultIcon(r);
+        if (path != null) icon(g, path, x, top, size, colour != null ? colour : selected ? k.selectedText : k.dim);
+    }
+
+    /** The icon a row shows when the user chose none (see Appearance.defaultIcon); places and folders here. */
+    private String defaultIcon(SideTree.Row r) {
+        String id = r.id();
+        if (id.startsWith(PLACE)) {
+            for (ContentLocation place : places) {
+                if (id.equals(PLACE + place.folder().getPath())) return place == projectPlace ? "browser/document.svg" : "browser/location.svg";
+            }
+            return r.expanded() ? "browser/folder_open.svg" : "browser/folder_closed.svg";
+        }
+        return Appearance.defaultIcon(id);
+    }
+
+    /** Draws one of Bitwig's icons (a path under its icons folder) in a square, in a colour. */
+    private void icon(mew g, String path, double x, double y, double size, iK colour) {
+        aiY image = loadIcon(path, size);
+        if (image == null) return;
+        g.oUy(colour); // Bitwig's icons draw in the surface's colour
+        image.sxw(g, x + (size - image.cyM()) / 2, y + (size - image.FUU()) / 2); // cyM(), FUU(): its width and height
+    }
+
+    /** The icon at the scale that makes it {@code size} pixels wide; Bitwig keeps each scale it loads. */
+    private aiY loadIcon(String path, double size) {
+        try {
+            Double natural = iconWidths.get(path);
+            if (natural == null) {
+                aiY probe = kI_().sxw(path, 1.0); // kI_(): Bitwig's UI resources
+                natural = probe == null || probe.cyM() <= 0 ? -1.0 : (double) probe.cyM();
+                iconWidths.put(path, natural);
+                if (natural < 0) SimpleBrowser.MOD.log("Bitwig has no icon " + path);
+            }
+            return natural <= 0 ? null : kI_().sxw(path, size / natural);
+        } catch (Throwable t) {
+            iconWidths.put(path, -1.0);
+            SimpleBrowser.MOD.log("loading the icon " + path + " failed", t);
+            return null;
         }
     }
 
@@ -491,7 +613,21 @@ final class BrowserWidget extends dws implements dsF {
         }
         double[] pin = pinnedHeader();
         if (pin != null) paintRow(g, k, rows.get((int) pin[0]), (int) pin[0], left, right, pin[1], row);
+        if (dropInList && dropCollection != null) paintDropArea(g, k, left, right, h);
         g.Jib();
+    }
+
+    /** Tints what a drop would add to: the group of the collection under the pointer, or the whole list. */
+    private void paintDropArea(mew g, Look k, double left, double right, double h) {
+        double row = px(ROW), top = listTop();
+        if (dropGroup < 0 || list.headerRow(dropGroup) < 0) {
+            g.sxw(left, top, right - left, h - top, k.dropArea);
+            return;
+        }
+        int from = list.headerRow(dropGroup), next = list.headerRow(dropGroup + 1);
+        int to = next >= 0 ? next : list.rows().size();
+        double y0 = Math.max(top, top + from * row - listScroll), y1 = Math.min(h, top + to * row - listScroll);
+        if (y1 > y0) g.sxw(left, y0, right - left, y1 - y0, k.dropArea);
     }
 
     private void paintRow(mew g, Look k, ResultRows.Row r, int index, double left, double right, double y, double row) {
@@ -506,13 +642,14 @@ final class BrowserWidget extends dws implements dsF {
             return;
         }
         IndexHit hit = ((ResultRows.Entry) r).hit();
-        if (index == list.selected()) roundRect(g, left + px(4), y + 1, right - left - px(8), row - 2, k.selection);
+        boolean selected = index == list.selected();
+        if (selected) roundRect(g, left + px(4), y + 1, right - left - px(8), row - 2, k.selection);
         String marks = slotMarks.getOrDefault(CompleteListing.key(hit), "");
         String detail = marks.isEmpty() ? detail(hit) : detail(hit).isEmpty() ? marks : marks + "    " + detail(hit);
         double detailWidth = detail.isEmpty() ? 0 : k.font.sxw(detail).FUU();
         if (!detail.isEmpty()) g.sxw(right - px(PAD) - detailWidth, k.baseline(y, row), detail, k.faint);
         double nameX = left + px(PAD) + px(ARROW);
-        text(g, k, Names.display(hit), nameX, y, row, right - px(PAD) - detailWidth - px(12) - nameX, k.text);
+        text(g, k, Names.display(hit), nameX, y, row, right - px(PAD) - detailWidth - px(12) - nameX, selected ? k.selectedText : k.text);
     }
 
     /** The faint text at a row's right: a plug-in's format. */
@@ -834,6 +971,7 @@ final class BrowserWidget extends dws implements dsF {
         if (mods != null && mods.equals(eqJ.KvU)) { // Cmd alone
             if (k.equals(eqI.kl)) return back();     // Cmd+[
             if (k.equals(eqI.sxy)) return forward(); // Cmd+]
+            if (k.equals(eqI.cyM)) return panel.focusSearch(); // Cmd+F: the search field
             return false;
         }
         if (!fromSearch && mods != null && mods.equals(eqJ.t3)) { // Alt alone (the search field moves by words with it)
@@ -936,7 +1074,7 @@ final class BrowserWidget extends dws implements dsF {
         loading = false;
         title = collections().path(c.id());
         applyFilter();
-        if (unfiltered.isEmpty() && query.isEmpty()) status = "Empty. Right-click an item › Add to collection, or select one and press "
+        if (unfiltered.isEmpty() && query.isEmpty()) status = "Empty. Drop items here, right-click an item › Add to collection, or select one and press "
                 + (collections().slotOf(c.id()) > 0 ? collections().slotOf(c.id()) : "1–9") + ".";
     }
 
@@ -1036,13 +1174,59 @@ final class BrowserWidget extends dws implements dsF {
             menu.sxw("New collection inside “" + c.name() + "”…", () -> newCollection(id, null));
             menu.sxw("Rename…", () -> rename(id));
             menu.xIQ(); // a separator
+            colourMenu(menu.oUy("Colour"), r.id());
+            iconMenu(menu.oUy("Icon"), r.id());
+            menu.xIQ();
             menu.sxw("Delete “" + c.name() + "”…", () -> delete(id));
         } else if (r == null || r.id().equals(COLLECTIONS) || r.id().equals(NEW_COLLECTION)) {
             menu.sxw("New collection…", () -> newCollection(null, null));
         } else if (r.id().startsWith(PLACE)) {
             File folder = folderOf(r.id());
             menu.sxw("Show in Finder", () -> panel.revealInFileManager(folder));
+            menu.xIQ();
+            iconMenu(menu.oUy("Icon"), r.id());
+        } else if (hasIcon(r.id())) { // a category
+            iconMenu(menu.oUy("Icon"), r.id());
         }
+    }
+
+    /** The Icon sub-menu: Default, then Bitwig's browser icons in groups, each row showing its icon. */
+    private void iconMenu(dMg menu, String nodeId) {
+        String chosen = AppearanceStore.get().icon(nodeId);
+        menu.sxw("Default", () -> setIcon(nodeId, null), new Tick(chosen == null));
+        menu.xIQ();
+        for (String group : Appearance.ICON_GROUPS) {
+            String first = null;
+            for (Appearance.Icon i : Appearance.ICONS) if (first == null && i.group().equals(group)) first = i.path();
+            dMg sub = menu.sxw(group, first); // a sub-menu with an icon
+            for (Appearance.Icon i : Appearance.ICONS) {
+                if (!i.group().equals(group)) continue;
+                dLw row = sub.sxw(i.label(), () -> setIcon(nodeId, i.path()), new Tick(i.path().equals(chosen)));
+                row.Cwy(i.path()); // the row's icon, a path under Bitwig's icons folder
+            }
+        }
+    }
+
+    /** The Colour sub-menu: None, then Bitwig's panel colours (a theme may change them). */
+    private void colourMenu(dMg menu, String nodeId) {
+        String chosen = AppearanceStore.get().colour(nodeId);
+        menu.sxw("None", () -> setColour(nodeId, null), new Tick(chosen == null));
+        menu.xIQ();
+        for (Appearance.Colour c : Appearance.COLOURS) {
+            menu.sxw(c.label(), () -> setColour(nodeId, c.theme()), new Tick(c.theme().equals(chosen)));
+        }
+    }
+
+    private void setIcon(String nodeId, String path) {
+        safely("choosing an icon", () -> {
+            if (AppearanceStore.get().setIcon(nodeId, path)) AppearanceStore.changed();
+        });
+    }
+
+    private void setColour(String nodeId, String theme) {
+        safely("choosing a colour", () -> {
+            if (AppearanceStore.get().setColour(nodeId, theme)) AppearanceStore.changed();
+        });
     }
 
     private void listMenu(dMg menu, int row) {
@@ -1143,22 +1327,42 @@ final class BrowserWidget extends dws implements dsF {
 
     /**
      * Bitwig asks, on each move of a drag over this widget, which target takes it (x and y in the
-     * widget). Over a collection in the sidebar, with something a collection can hold, it is ours.
+     * widget). With something a collection can hold, it is ours over a collection in the sidebar,
+     * and over the list while it shows a collection: then the drop goes to the collection whose
+     * group is under the pointer (a collection inside the shown one), else to the shown one.
      */
     @Override
     public dKj PDZ(double x, double y, epR data) {
         String over = null;
+        boolean inList = false;
+        int group = -1;
         try {
-            if (x < split() && droppable(data)) {
-                int row = sideRowAt(y);
-                Collections.Collection c = row < 0 ? null : collectionOf(side.rows().get(row).id());
-                if (c != null) over = c.id();
+            if (droppable(data)) {
+                if (x < split()) {
+                    int row = sideRowAt(y);
+                    Collections.Collection c = row < 0 ? null : collectionOf(side.rows().get(row).id());
+                    if (c != null) over = c.id();
+                } else if (y >= listTop() && collectionOf(shownNode) != null) {
+                    inList = true;
+                    over = collectionOf(shownNode).id();
+                    int row = listRowAt(y);
+                    if (row >= 0 && options.grouped()) {
+                        int g = list.rows().get(row).group();
+                        String owner = groupOwners.get(list.groups().get(g).title());
+                        if (owner != null && collections().get(owner) != null) {
+                            over = owner;
+                            group = g;
+                        }
+                    }
+                }
             }
         } catch (Throwable t) {
             SimpleBrowser.MOD.log("checking a drag failed", t);
         }
-        if (!java.util.Objects.equals(over, dropCollection)) {
+        if (!java.util.Objects.equals(over, dropCollection) || inList != dropInList || group != dropGroup) {
             dropCollection = over;
+            dropInList = over != null && inList;
+            dropGroup = over == null ? -1 : group;
             Gcw();
         }
         if (over == null) return super.PDZ(x, y, data);
@@ -1214,6 +1418,8 @@ final class BrowserWidget extends dws implements dsF {
         @Override
         public void sxw(dKN exit) {
             dropCollection = null;
+            dropInList = false;
+            dropGroup = -1;
             Gcw();
         }
 
@@ -1221,6 +1427,8 @@ final class BrowserWidget extends dws implements dsF {
         public HCJ sxw(dKQ event) {
             String id = dropCollection;
             dropCollection = null;
+            dropInList = false;
+            dropGroup = -1;
             HCJ[] result = {HCJ.sxw};
             safely("dropping onto a collection", () -> {
                 Collections.Collection c = collections().get(id);
@@ -1250,7 +1458,8 @@ final class BrowserWidget extends dws implements dsF {
         places.clear();
         places.addAll(panel.contentLocations());
         File project = panel.projectFolder();
-        if (project != null) places.add(new ContentLocation(project, "Current project"));
+        projectPlace = project == null ? null : new ContentLocation(project, "Current project");
+        if (projectPlace != null) places.add(projectPlace);
         for (ContentLocation place : places) {
             String name = place.name() == null || place.name().isBlank() ? place.folder().getName() : place.name();
             side.node(PLACES, PLACE + place.folder().getPath(), name, true);
@@ -1409,7 +1618,14 @@ final class BrowserWidget extends dws implements dsF {
         int items = collections().count(id), inside = collections().all().stream().filter(o -> isInside(o, c)).toList().size();
         String what = items + (items == 1 ? " item" : " items") + (inside == 0 ? "" : " and " + inside + (inside == 1 ? " collection" : " collections") + " inside");
         confirm("Delete “" + c.name() + "” (" + what + ")?", () -> {
-            if (collections().delete(id)) CollectionStore.changed();
+            List<String> gone = new ArrayList<>();
+            gone.add(c.id());
+            for (Collections.Collection o : collections().all()) if (isInside(o, c)) gone.add(o.id());
+            if (!collections().delete(id)) return;
+            CollectionStore.changed();
+            boolean forgot = false;
+            for (String g : gone) forgot |= AppearanceStore.get().forget(COLLECTION + g);
+            if (forgot) AppearanceStore.changed();
         });
     }
 

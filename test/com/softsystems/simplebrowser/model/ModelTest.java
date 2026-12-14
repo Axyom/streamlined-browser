@@ -28,6 +28,7 @@ public final class ModelTest {
         history();
         names();
         folders();
+        appearance();
         System.out.println("TESTS_OK checks=" + checks);
     }
 
@@ -298,6 +299,44 @@ public final class ModelTest {
         IndexHit dev = new IndexHit(new java.io.File("/x/Zap.bwdevice"), "Zap.bwdevice", "devices", "k1", "Bitwig", "Kick", "", "instrument");
         truth(Search.matches(dev, "Kick", Search.words("zap")), "search matches the shown name");
         truth(!Search.matches(dev, "Kick", Search.words("bwdevice")), "and not the ending");
+    }
+
+    static void appearance() {
+        eq("browser/device_instrument.svg", Appearance.defaultIcon(Category.INSTRUMENTS.nodeId()), "a category has its kind's icon");
+        eq("browser/audio_file.svg", Appearance.defaultIcon(Category.SAMPLES.nodeId()), "samples");
+        eq(null, Appearance.defaultIcon(Category.SAMPLES.childId("Drums")), "a category's group has none");
+        eq("add.svg", Appearance.defaultIcon("act:new-collection"), "New collection is add");
+        eq(null, Appearance.defaultIcon("col:abc"), "a collection has no default icon (its colour square)");
+        eq(null, Appearance.defaultIcon(null), "no node");
+        Appearance a = new Appearance();
+        truth(a.setIcon("cat:SAMPLES", "browser/audio_loop.svg"), "choosing an icon changes it");
+        truth(!a.setIcon("cat:SAMPLES", "browser/audio_loop.svg"), "choosing it again doesn't");
+        eq("browser/audio_loop.svg", a.iconOrDefault("cat:SAMPLES"), "the chosen icon wins");
+        eq("browser/device_audio.svg", a.iconOrDefault("cat:AUDIO_FX"), "else the default");
+        truth(a.setColour("col:1", "Panel Red"), "a collection gets a colour");
+        truth(a.setColour("col:1", null), "and loses it");
+        eq(null, a.colour("col:1"), "no colour");
+        truth(!a.setColour("col:1", null), "losing it twice changes nothing");
+        a.setColour("col:2", "Panel Blue");
+        a.setIcon("place:/Users/x/Samples", "browser/hard_disk.svg");
+        Appearance back = Appearance.fromJson(a.toJson());
+        eq("Panel Blue", back.colour("col:2"), "colours survive a save");
+        eq("browser/hard_disk.svg", back.icon("place:/Users/x/Samples"), "a place's icon survives, path and all");
+        eq("browser/audio_loop.svg", back.icon("cat:SAMPLES"), "icons survive");
+        truth(back.setIcon("cat:SAMPLES", null), "back to the default");
+        eq("browser/audio_file.svg", back.iconOrDefault("cat:SAMPLES"), "the default again");
+        truth(back.forget("col:2"), "a deleted collection is forgotten");
+        truth(!back.forget("col:2"), "once");
+        Appearance odd = Appearance.fromJson("{\"version\":1,\"icons\":{\"x\":3,\"\":\"a.svg\",\"y\":\"b.svg\"},\"colours\":[]}");
+        eq(null, odd.icon("x"), "an entry that isn't text is skipped");
+        eq("b.svg", odd.icon("y"), "the rest is read");
+        java.util.Set<String> paths = new java.util.HashSet<>();
+        for (Appearance.Icon i : Appearance.ICONS) {
+            truth(paths.add(i.path()), "each icon once: " + i.path());
+            truth(Appearance.ICON_GROUPS.contains(i.group()), "each icon in a menu group: " + i.path());
+        }
+        for (String g : Appearance.ICON_GROUPS) truth(Appearance.ICONS.stream().anyMatch(i -> i.group().equals(g)), "no empty group: " + g);
+        eq("Sample", Appearance.iconLabel("browser/audio_file.svg"), "an icon's menu name");
     }
 
     static void folders() {
