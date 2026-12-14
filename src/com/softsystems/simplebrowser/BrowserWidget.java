@@ -1,13 +1,17 @@
 package com.softsystems.simplebrowser;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
+import bitwig.obf.FD; // runs code on Bitwig's UI thread (6.1.4: Fq)
 import bitwig.obf.dKW; // a mouse press (6.1.4: dJH)
 import bitwig.obf.dKX; // a mouse release (6.1.4: dJI)
 import bitwig.obf.dKe; // a press that can become a drag (6.1.4: dIR)
@@ -33,6 +37,7 @@ import bitwig.obf.eqI; // the keys, by name (6.1.4: eoU)
 import bitwig.obf.eqJ; // held modifier keys (6.1.4: eoV)
 import bitwig.obf.eqK; // a mouse button (6.1.4: eoW)
 import bitwig.obf.iK; // a colour (6.1.4: iok)
+import bml.browser.ContentLocation;
 import bml.browser.IndexHit;
 import bml.browser.Panel;
 import com.bitwig.base.geom.Gvk; // a widget size (6.1.4: tfK)
@@ -41,6 +46,7 @@ import com.bitwig.graphics.OMF; // a font (6.1.4: Hpk)
 import com.bitwig.graphics.mew; // Bitwig's drawing surface (6.1.4: SYo)
 import com.softsystems.simplebrowser.model.Category;
 import com.softsystems.simplebrowser.model.Collections;
+import com.softsystems.simplebrowser.model.Folders;
 import com.softsystems.simplebrowser.model.CompleteListing;
 import com.softsystems.simplebrowser.model.Group;
 import com.softsystems.simplebrowser.model.Grouping;
@@ -102,6 +108,14 @@ final class BrowserWidget extends dws implements dsF {
     private static final String COLLECTIONS = "sec:collections";
     private static final String COLLECTION = "col:"; // + a collection's id: its sidebar node
     private static final String NEW_COLLECTION = "act:new-collection";
+    private static final String PLACES = "sec:places";
+    private static final String PLACE = "place:"; // + a folder's path: its sidebar node
+    /** Reads folders off Bitwig's UI thread, one at a time. */
+    private static final ExecutorService DISK = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Simple Browser folders");
+        t.setDaemon(true);
+        return t;
+    });
 
     private Panel panel;
     private final SideTree side = new SideTree();
@@ -122,6 +136,8 @@ final class BrowserWidget extends dws implements dsF {
     private Map<String, String> slotMarks = Map.of();      // item key -> "1 3": the numbered collections it is in
     private Map<String, String> groupOwners = Map.of();    // the shown collection's group titles -> collection ids
     private String notice = "";                            // said in place of the count, until the next move
+    private final List<ContentLocation> places = new ArrayList<>(); // the PLACES section's folders
+    private boolean folderCapped;                          // the shown folder had more files than are listed
     private History history;                               // this panel's back and forward, kept in its state
     private List<Group> arranged;                          // unfiltered as the options show it, kept while typing
     private List<Group> arrangedFrom;
@@ -149,6 +165,8 @@ final class BrowserWidget extends dws implements dsF {
         side.section(COLLECTIONS, "COLLECTIONS");
         side.section(CATEGORIES, "CATEGORIES");
         for (Category c : Category.values()) side.node(CATEGORIES, c.nodeId(), c.label, true);
+        side.section(PLACES, "PLACES");
+        addPlaces();
         refreshCollections();
         CollectionStore.listen(collectionsListener);
         panel.onDispose(() -> CollectionStore.unlisten(collectionsListener));
@@ -191,6 +209,10 @@ final class BrowserWidget extends dws implements dsF {
         notice = "";
         if (nodeId.startsWith(COLLECTION)) {
             showCollection(nodeId);
+            return;
+        }
+        if (nodeId.startsWith(PLACE)) {
+            showFolder(nodeId);
             return;
         }
         Category category = Category.ofNode(nodeId);
@@ -247,6 +269,10 @@ final class BrowserWidget extends dws implements dsF {
 
     /** Expands a category's node, reading its items first if its groups aren't known yet. */
     private void expand(String nodeId) {
+        if (nodeId.startsWith(PLACE)) {
+            expandFolder(nodeId);
+            return;
+        }
         Category category = Category.ofNode(nodeId);
         if (category == null || Category.groupOfNode(nodeId) != null || side.expanded(nodeId)) {
             side.toggle(nodeId);
@@ -743,7 +769,8 @@ final class BrowserWidget extends dws implements dsF {
         int shown = list.itemCount(), total = 0;
         for (Group g : unfiltered) total += g.items().size();
         Category category = Category.ofNode(shownNode);
-        String all = total + (category != null && LibraryCache.capped(category) ? "+" : ""); // the library stopped there
+        boolean capped = category != null ? LibraryCache.capped(category) : shownNode != null && shownNode.startsWith(PLACE) && folderCapped;
+        String all = total + (capped ? "+" : ""); // the library, or the folder listing, stopped there
         if (!query.isEmpty()) return shown + " of " + all;
         return all + (total == 1 ? " item" : " items");
     }
@@ -979,6 +1006,9 @@ final class BrowserWidget extends dws implements dsF {
             menu.sxw("Delete “" + c.name() + "”…", () -> delete(id));
         } else if (r == null || r.id().equals(COLLECTIONS) || r.id().equals(NEW_COLLECTION)) {
             menu.sxw("New collection…", () -> newCollection(null, null));
+        } else if (r.id().startsWith(PLACE)) {
+            File folder = folderOf(r.id());
+            menu.sxw("Show in Finder", () -> panel.revealInFileManager(folder));
         }
     }
 
@@ -1005,6 +1035,7 @@ final class BrowserWidget extends dws implements dsF {
                 CollectionStore.changed();
             }));
         }
+        if (hit.file() != null) menu.sxw("Show in Finder", () -> panel.revealInFileManager(hit.file()));
         menu.xIQ();
         optionsMenu(menu.oUy("List options"));
     }
@@ -1019,22 +1050,18 @@ final class BrowserWidget extends dws implements dsF {
     // ---------- List options ----------
 
     private void optionsMenu(dMg menu) {
-        menu.sxw(check(options.grouped()) + "Group items", () -> setOptions(options.withGrouped(!options.grouped())));
-        menu.sxw(check(options.alwaysOpen()) + "Keep groups open", () -> setOptions(options.withAlwaysOpen(!options.alwaysOpen())));
+        menu.sxw("Group items", () -> setOptions(options.withGrouped(!options.grouped())), new Tick(options.grouped()));
+        menu.sxw("Keep groups open", () -> setOptions(options.withAlwaysOpen(!options.alwaysOpen())), new Tick(options.alwaysOpen()));
         menu.xIQ();
-        menu.sxw(check(options.sort() == ListOptions.Sort.NAME) + "Sort by name", () -> setOptions(options.withSort(ListOptions.Sort.NAME)));
-        menu.sxw(check(options.sort() == ListOptions.Sort.MOST_USED) + "Sort by most used",
-                () -> setOptions(options.withSort(ListOptions.Sort.MOST_USED)));
+        menu.sxw("Sort by name", () -> setOptions(options.withSort(ListOptions.Sort.NAME)), new Tick(options.sort() == ListOptions.Sort.NAME));
+        menu.sxw("Sort by most used", () -> setOptions(options.withSort(ListOptions.Sort.MOST_USED)),
+                new Tick(options.sort() == ListOptions.Sort.MOST_USED));
         menu.xIQ();
         menu.sxw("Forget how often items were used…", () -> confirm("Forget how often items were used?", () -> {
             UsageStore.clear();
             arranged = null;
             applyFilter();
         }));
-    }
-
-    private static String check(boolean on) {
-        return on ? "✓  " : "";
     }
 
     private void setOptions(ListOptions o) {
@@ -1075,7 +1102,108 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     private boolean exists(String nodeId) {
+        if (nodeId != null && nodeId.startsWith(PLACE)) return folderOf(nodeId).isDirectory();
         return nodeId != null && (Category.ofNode(nodeId) != null || collectionOf(nodeId) != null);
+    }
+
+    // ---------- Places: Bitwig's content locations and the project's folder ----------
+
+    private void addPlaces() {
+        places.clear();
+        places.addAll(panel.contentLocations());
+        File project = panel.projectFolder();
+        if (project != null) places.add(new ContentLocation(project, "Current project"));
+        for (ContentLocation place : places) {
+            String name = place.name() == null || place.name().isBlank() ? place.folder().getName() : place.name();
+            side.node(PLACES, PLACE + place.folder().getPath(), name, true);
+        }
+    }
+
+    private static File folderOf(String nodeId) {
+        return new File(nodeId.substring(PLACE.length()));
+    }
+
+    /** The folder's place's name, then the folders down to it: "Samples  ›  Drums  ›  Kicks". */
+    private String folderTitle(File folder) {
+        String path = folder.getPath();
+        ContentLocation best = null;
+        for (ContentLocation place : places) {
+            String root = place.folder().getPath();
+            if ((path.equals(root) || path.startsWith(root + File.separator))
+                    && (best == null || root.length() > best.folder().getPath().length())) best = place;
+        }
+        if (best == null) return folder.getName();
+        String rest = path.substring(best.folder().getPath().length());
+        String name = best.name() == null || best.name().isBlank() ? best.folder().getName() : best.name();
+        StringBuilder title = new StringBuilder(name);
+        for (String part : rest.split(java.util.regex.Pattern.quote(File.separator))) if (!part.isEmpty()) title.append("  ›  ").append(part);
+        return title.toString();
+    }
+
+    /** Shows the folder's files: its own, then each subfolder's, read off the UI thread. */
+    private void showFolder(String nodeId) {
+        File folder = folderOf(nodeId);
+        int token = ++showing;
+        side.select(nodeId);
+        SimpleBrowser.SETTINGS.put(LAST_NODE, nodeId);
+        if (!nodeId.equals(shownNode)) {
+            listScroll = 0;
+            shownNode = nodeId;
+        }
+        title = folderTitle(folder);
+        unfiltered = List.of();
+        folderCapped = false;
+        loading = true;
+        applyFilter();
+        DISK.execute(() -> {
+            Folders.Contents contents;
+            try {
+                contents = Folders.contents(folder);
+            } catch (Throwable t) {
+                SimpleBrowser.MOD.log("reading " + folder + " failed", t);
+                contents = new Folders.Contents(List.of(), false);
+            }
+            Folders.Contents read = contents;
+            FD.sxw(() -> {
+                if (token != showing || !panel.live()) return;
+                safely("showing " + folder, () -> {
+                    unfiltered = read.groups();
+                    folderCapped = read.capped();
+                    loading = false;
+                    applyFilter();
+                    if (unfiltered.isEmpty() && query.isEmpty()) status = "No files Bitwig can use here";
+                });
+            });
+        });
+    }
+
+    /** Expands a folder's node, reading its subfolders first (off the UI thread). */
+    private void expandFolder(String nodeId) {
+        if (side.expanded(nodeId)) {
+            side.toggle(nodeId);
+            return;
+        }
+        side.expand(nodeId, true);
+        File folder = folderOf(nodeId);
+        DISK.execute(() -> {
+            List<File> subfolders;
+            try {
+                subfolders = Folders.subfolders(folder);
+            } catch (Throwable t) {
+                SimpleBrowser.MOD.log("reading " + folder + " failed", t);
+                subfolders = List.of();
+            }
+            List<SideTree.Child> children = new ArrayList<>(subfolders.size());
+            for (File f : subfolders) children.add(new SideTree.Child(PLACE + f.getPath(), f.getName(), -1));
+            FD.sxw(() -> {
+                if (!panel.live()) return;
+                safely("listing " + folder, () -> {
+                    side.children(nodeId, children, true);
+                    clampScroll();
+                    Gcw();
+                });
+            });
+        });
     }
 
     private boolean back() {
@@ -1094,16 +1222,16 @@ final class BrowserWidget extends dws implements dsF {
         return true;
     }
 
-    /** One row per collection (✓ where the item is); a collection with collections inside is a sub-menu. */
+    /** One row per collection, ticked where the item is; a collection with collections inside is a sub-menu. */
     private void addRows(dMg menu, List<Collections.Collection> level, IndexHit hit) {
         for (Collections.Collection c : level) {
-            String mark = collections().contains(c.id(), hit) ? "✓  " : "";
+            Tick in = new Tick(collections().contains(c.id(), hit));
             Runnable action = () -> safely("adding to a collection", () -> toggle(c, hit));
             if (c.children().isEmpty()) {
-                menu.sxw(mark + c.name(), action);
+                menu.sxw(c.name(), action, in);
             } else {
                 dMg sub = menu.oUy(c.name());
-                sub.sxw(mark + "“" + c.name() + "” itself", action);
+                sub.sxw("“" + c.name() + "” itself", action, in);
                 sub.xIQ();
                 addRows(sub, c.children(), hit);
             }

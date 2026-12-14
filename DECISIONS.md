@@ -124,3 +124,13 @@ Dragging onto our own sidebar needs Bitwig's drop-target API. No published mod u
 
 - **Bug in dev.5 and dev.6:** right-clicking the browser showed Bitwig's own browser menu (Snapshots, Sort Order, Browser Settings), never ours. Bitwig gives the menu to the deepest widget under the pointer whose `ja_()` says it has a menu, and the default is no. Now `ja_()` returns true and `jb_()` returns false, so the widgets around ours add no rows. Bitwig's browser rows are about its own view. Read from 6.1.10's `dws.Ac`, `epF.FUU` and `dws.Jib`; not yet tried in Bitwig.
 - **Shown names** leave out Bitwig's own file endings (`.bwdevice`, `.bwpreset`, `.bwclip`, `.bwmodulator` and other `.bw…`, `.multisample`); audio files keep theirs. Search and sorting use the shown name. Stored collections keep Bitwig's name unchanged, so inserting works as before.
+
+## 2026-12-14: Places and tick rows (0.1.0-dev.8)
+
+- **Places** are Bitwig's content locations (`Panel.contentLocations()`) plus the current project's folder. Folders of one's own outside Bitwig's locations would need a folder chooser; Bitwig's isn't known yet, so that waits. Adding them in Bitwig's Settings › Locations also lets Bitwig index them.
+- **A folder's list:** its own files, then one group per subfolder with that subfolder's own files. A location that holds only folders isn't empty. Deeper folders show when chosen; reading the whole tree could be slow and huge. At most 5000 files.
+- **Usable files** by ending: audio (wav, aif/aiff, flac, mp3, ogg, wv), clips (bwclip, mid/midi), presets (bwpreset, vstpreset, fxp/fxb), multisamples (multisample, sfz, sf2), bwdevice, bwmodulator. Projects (`.bwproject`) are left out: what inserting one would do is unknown.
+- Files are items made with `new IndexHit(file, name, kind)`, whose key is the path. The framework's insert inserts by key, and its library drag falls back to the file for keys its library doesn't know, so insert, drag, preview, collections and use counts work unchanged.
+- **Disk reads** run on one background thread; results come back through `FD.sxw(Runnable)` (Bitwig's asyncExec). A stale answer is dropped by the `showing` token.
+- **Menu ticks:** Bitwig's own tick rows (`dMg.sxw(String, Runnable, rp2)`) instead of a text ✓, so labels line up. `Tick` is a fixed, non-observable `rp2`: menus are built afresh on each right-click. Whether clicking a tick row closes the menu is not checked.
+- **Known limit:** after a restart, dragging a collection's plug-ins or devices (items without a file) needs Bitwig's library to have listed them in this session (the framework drags them by their library result). Inserting them works.

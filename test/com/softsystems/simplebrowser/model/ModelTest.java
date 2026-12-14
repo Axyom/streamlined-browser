@@ -27,6 +27,7 @@ public final class ModelTest {
         listOptions();
         history();
         names();
+        folders();
         System.out.println("TESTS_OK checks=" + checks);
     }
 
@@ -299,6 +300,32 @@ public final class ModelTest {
         truth(!Search.matches(dev, "Kick", Search.words("bwdevice")), "and not the ending");
     }
 
+    static void folders() {
+        try {
+            java.nio.file.Path root = java.nio.file.Files.createTempDirectory("sb-folders");
+            java.nio.file.Path drums = java.nio.file.Files.createDirectories(root.resolve("Drums"));
+            java.nio.file.Files.createDirectories(root.resolve(".hidden"));
+            java.nio.file.Files.createDirectories(root.resolve("Empty"));
+            java.nio.file.Files.createDirectories(drums.resolve("Deeper"));
+            for (String f : List.of("readme.txt", "Pad.bwpreset", ".DS_Store")) java.nio.file.Files.writeString(root.resolve(f), "");
+            for (String f : List.of("snare.WAV", "Kick.wav", "notes.pdf")) java.nio.file.Files.writeString(drums.resolve(f), "");
+            java.nio.file.Files.writeString(drums.resolve("Deeper").resolve("deep.wav"), "");
+            eq("samples", Folders.kindOf("x.AIFF"), "kinds by ending, whatever the case");
+            eq(null, Folders.kindOf("notes.pdf"), "files Bitwig can't use have none");
+            eq(List.of("Drums", "Empty"), names(Folders.subfolders(root.toFile())), "subfolders by name, hidden ones left out");
+            Folders.Contents c = Folders.contents(root.toFile());
+            eq(List.of(root.toFile().getName(), "Drums"), titles(c.groups()), "own files, then each subfolder's; empty groups left out");
+            eq(List.of("Pad.bwpreset"), names(c.groups().get(0)), "only usable files");
+            eq(List.of("Kick.wav", "snare.WAV"), names(c.groups().get(1)), "by name, ignoring case; deeper folders not read");
+            IndexHit kick = c.groups().get(1).items().get(0);
+            truth("samples".equals(kick.kind()) && kick.key().equals(kick.file().getPath()), "a file's item: its kind, and its path as the key");
+            truth(!c.capped(), "nothing left out");
+            truth(Folders.contents(root.resolve("missing").toFile()).groups().isEmpty(), "a folder that can't be read shows nothing");
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     static void history() {
         History h = new History();
         truth(!h.canBack() && h.back(id -> true) == null, "nothing to go back to at first");
@@ -316,7 +343,7 @@ public final class ModelTest {
 
     static List<String> names(Iterable<?> things) {
         List<String> n = new ArrayList<>();
-        for (Object o : things) n.add(o instanceof IndexHit h ? h.name() : ((Collections.Collection) o).name());
+        for (Object o : things) n.add(o instanceof IndexHit h ? h.name() : o instanceof java.io.File f ? f.getName() : ((Collections.Collection) o).name());
         return n;
     }
 

@@ -69,6 +69,11 @@ public final class SideTree {
 
     /** Replaces a node's children. */
     public void children(String parentId, List<Child> children) {
+        children(parentId, children, false);
+    }
+
+    /** As {@link #children(String, List)}; with {@code mayHaveChildren} each child shows an arrow before its own are known. */
+    public void children(String parentId, List<Child> children, boolean mayHaveChildren) {
         Node parent = byId.get(parentId);
         if (parent == null) return;
         for (Node old : parent.children) forget(old);
@@ -76,6 +81,7 @@ public final class SideTree {
         for (Child c : children) {
             Node n = new Node(c.id(), c.label(), false);
             n.count = c.count();
+            n.mayHaveChildren = mayHaveChildren;
             fresh.add(n);
             byId.put(n.id, n);
         }
