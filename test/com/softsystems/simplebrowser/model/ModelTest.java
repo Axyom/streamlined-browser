@@ -1,9 +1,12 @@
 package com.softsystems.simplebrowser.model;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 
 import bml.browser.IndexHit;
 
@@ -17,6 +20,7 @@ public final class ModelTest {
         rows();
         sideTree();
         search();
+        completeListing();
         System.out.println("TESTS_OK checks=" + checks);
     }
 
@@ -135,6 +139,60 @@ public final class ModelTest {
         eq(List.of("u-he"), titles(Search.filter(groups, "CLAP")), "format matches, ignoring case");
         eq(List.of(), Search.filter(groups, "zebra"), "no match: no groups");
         truth(Search.matches(sample("/lib/Kicks/BD 01.wav"), "Kicks", Search.words("kick bd")), "a sample matches by name and folder");
+    }
+
+    /** A library like Bitwig's index: a search matches word starts in the name, and every answer stops at the cap. */
+    static CompleteListing.Library fakeIndex(List<IndexHit> all, int cap, List<String> log) {
+        return (text, done) -> {
+            log.add(text);
+            List<IndexHit> out = new ArrayList<>();
+            for (IndexHit h : all) {
+                for (String word : h.name().toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
+                    if (word.startsWith(text)) {
+                        out.add(h);
+                        break;
+                    }
+                }
+                if (out.size() == cap) break;
+            }
+            done.accept(out);
+        };
+    }
+
+    static void completeListing() {
+        List<IndexHit> all = new ArrayList<>();
+        for (String n : List.of("Pro-Q 3", "Pro-C 2", "Pro-L 2", "Pro-R", "Pro-MB", "Pro-DS", "Diva", "Zebra 2", "Ölberg", "Öhm Tube", "1176", "Valhalla Room"))
+            all.add(plugin(n, "", "audio", "vst3"));
+        List<IndexHit> first = all.subList(0, 3); // what the cut-short listing gave
+        List<String> log = new ArrayList<>();
+        List<CompleteListing.Result> got = new ArrayList<>();
+        CompleteListing.run(first, fakeIndex(all, 3, log), 3, 4, 500, got::add);
+        eq(1, got.size(), "done is called once");
+        CompleteListing.Result r = got.get(0);
+        eq(new TreeSet<>(names(all)), new TreeSet<>(names(r.items())), "every item found, once");
+        eq(r.items().size(), new HashSet<>(r.items()).size(), "no item twice");
+        truth(r.complete(), "complete when no search stays capped");
+        truth(log.contains("p") && log.contains("pr") && log.contains("pro"), "a capped search splits into longer prefixes");
+        truth(log.contains("ö"), "a first letter outside a-z, seen in a found name (Öhm Tube, via \"tube\"), is searched too");
+
+        log.clear();
+        got.clear();
+        List<IndexHit> same = new ArrayList<>();
+        for (int i = 0; i < 6; i++) same.add(plugin("Same " + i, "", "audio", "vst3"));
+        CompleteListing.run(List.of(), fakeIndex(same, 3, log), 3, 2, 500, got::add);
+        eq(List.of("sa"), got.get(0).stillCapped(), "a search capped at the longest prefix is named (\"s\" was split, so it is not)");
+        truth(!got.get(0).complete(), "and the listing is not complete");
+
+        got.clear();
+        CompleteListing.run(List.of(), fakeIndex(all, 3, new ArrayList<>()), 3, 4, 10, got::add);
+        truth(got.get(0).stillCapped().contains("(budget)"), "the search budget is respected and reported");
+        eq(10, got.get(0).searches(), "no more searches than the budget");
+    }
+
+    static List<String> names(List<IndexHit> hits) {
+        List<String> n = new ArrayList<>();
+        for (IndexHit h : hits) n.add(h.name());
+        return n;
     }
 
     static List<String> titles(List<Group> g) {

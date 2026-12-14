@@ -2,7 +2,7 @@
 
 An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories and places beside a grouped list, built on Patchbay's Framework: Browser.
 
-**Status: stage 1, step 2 (0.1.0-dev.3).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
+**Status: stage 1, step 2 (0.1.0-dev.4).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
 
 - **Sidebar:** CATEGORIES: Instruments, Audio FX, Note FX, Plug-ins, Presets, Samples, Clips.
   - Click a category to see everything in it as open groups: devices by category, plug-ins by vendor, presets, samples and clips by folder.
@@ -17,7 +17,7 @@ An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories
 - **Keys:** ↑↓ and Page Up/Down move the selection, Enter inserts it, and Escape clears the search. These work from the search field and from the list. Space plays or stops the preview while the list has focus (click it first).
 - **Preview:** selecting a sample or clip plays it.
 - **Instruments, Audio FX, Note FX** now list only Bitwig's own devices. Plug-ins are under Plug-ins.
-- **Cut-short lists:** a count shown as "1001+" means the library stopped there and the list may be incomplete. That cause is still being found.
+- **Complete lists:** Bitwig's library returns at most 1001 devices or plug-ins per query, so Simple Browser fills in the rest with searches. A count shown as "1001+" means some items may still be missing; the log names the searches that hit the cap.
 - The wheel or trackpad scrolls the pane under the pointer.
 - Drag the divider to resize the sidebar. Its width and the last category are remembered.
 

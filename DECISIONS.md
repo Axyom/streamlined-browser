@@ -73,3 +73,20 @@ The user wants to choose how the list shows things, through a proper options UI:
 Usage counts can cover only what is inserted through this browser. Bitwig keeps no usage statistics that a mod can read. The counts would be saved in the mod's data folder.
 
 These are model changes (`Grouping`, `ResultRows`) plus a small options menu, probably on the list's title bar. They are scheduled after stage 1 step 2, alongside step 3's collections.
+
+## 2026-12-14: Completing listings that Bitwig's library cuts short
+
+Measured on 6.1.10 with dev.3's one-time check:
+- Listings served by Bitwig's search index (devices, plug-ins, and `searchIndex`) return at most **1001** items, whatever limit is asked.
+- Presets (4,815) and samples (100,000) aren't capped.
+- Searches by text are capped too, but they narrow: plug-ins gave 857 for "a" and 208 for "pro".
+
+A capped listing (exactly 1001 items for a larger limit) is therefore completed by searches. `model/CompleteListing` searches every first character a–z and 0–9, plus any other first letter seen in a found name. It splits each search that still hits the cap into longer prefixes, up to 3 characters and 400 searches, and merges the results by key.
+
+What it may miss, and how that shows:
+- items reachable only through a prefix that is still capped at 3 characters;
+- names starting with a letter outside a–z that no found name starts with.
+
+In either case the count shows "+" and the log names the prefixes still capped.
+
+Rejected alternative: searching live only while typing. That fixes search, but browsing a category would still miss items.
