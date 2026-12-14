@@ -27,14 +27,21 @@ public final class ResultRows {
     private final List<Row> rows = new ArrayList<>();
     private final List<Integer> headerRows = new ArrayList<>(); // row index of each group's header
     private String selectedKey;
+    private boolean headers = true;
 
     /**
      * Shows these groups. {@code folded} holds the titles of folded groups; it is kept and changed
      * in place, so the caller can keep one set per sidebar node.
      */
     public void set(List<Group> groups, Set<String> folded) {
+        set(groups, folded, true);
+    }
+
+    /** As {@link #set(List, Set)}; without {@code headers} the items follow each other with no header rows, and nothing folds. */
+    public void set(List<Group> groups, Set<String> folded, boolean headers) {
         this.groups = List.copyOf(groups);
         this.folded = folded;
+        this.headers = headers;
         rebuild();
     }
 
@@ -59,7 +66,7 @@ public final class ResultRows {
         rebuild();
     }
 
-    /** The row of the given group's header. */
+    /** The row of the given group's header; -1 when there is none (no such group, or no headers). */
     public int headerRow(int group) {
         return group < 0 || group >= headerRows.size() ? -1 : headerRows.get(group);
     }
@@ -103,6 +110,11 @@ public final class ResultRows {
         headerRows.clear();
         for (int g = 0; g < groups.size(); g++) {
             Group group = groups.get(g);
+            if (!headers) {
+                headerRows.add(-1);
+                for (IndexHit hit : group.items()) rows.add(new Entry(g, hit));
+                continue;
+            }
             boolean isFolded = folded.contains(group.title());
             headerRows.add(rows.size());
             rows.add(new Header(g, group.title(), group.items().size(), isFolded));

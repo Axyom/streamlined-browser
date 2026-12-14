@@ -24,6 +24,8 @@ public final class ModelTest {
         json();
         collections();
         sideTreeRebuild();
+        listOptions();
+        history();
         System.out.println("TESTS_OK checks=" + checks);
     }
 
@@ -256,6 +258,48 @@ public final class ModelTest {
         eq("col:c2", t.selected(), "and the selection, if it is still there");
         t.tree("sec:c", List.of());
         eq(null, t.selected(), "a node that went is no longer selected");
+    }
+
+    static void listOptions() {
+        IndexHit q = plugin("Pro-Q 3", "FabFilter", "audio", "vst3"), c = plugin("Pro-C 2", "FabFilter", "audio", "vst3"),
+                diva = plugin("Diva", "u-he", "instrument", "clap");
+        List<Group> groups = List.of(new Group("FabFilter", List.of(q, c)), new Group("u-he", List.of(diva)), new Group("Again", List.of(q)));
+        Usage u = new Usage();
+        u.record(diva, 10);
+        u.record(diva, 20);
+        u.record(q, 30);
+        eq(2, u.count(diva), "uses are counted");
+        eq(30L, u.last(q), "and the last use kept");
+        List<Group> byName = ListOptions.DEFAULT.arrange(groups, u, "All");
+        eq(List.of("Pro-C 2", "Pro-Q 3"), names(byName.get(0)), "by name within a group");
+        List<Group> flat = ListOptions.DEFAULT.withGrouped(false).arrange(groups, u, "All");
+        eq(List.of("All"), titles(flat), "not grouped: one group");
+        eq(List.of("Diva", "Pro-C 2", "Pro-Q 3"), names(flat.get(0)), "every item once, by name");
+        List<Group> used = ListOptions.DEFAULT.withGrouped(false).withSort(ListOptions.Sort.MOST_USED).arrange(groups, u, "All");
+        eq(List.of("Diva", "Pro-Q 3", "Pro-C 2"), names(used.get(0)), "most used first, unused by name");
+        Usage back = Usage.fromJson(u.toJson());
+        truth(back.count(diva) == 2 && back.last(q) == 30, "use counts read back");
+
+        ResultRows rows = new ResultRows();
+        rows.set(groups, new HashSet<>(), false);
+        eq(4, rows.rows().size(), "without headers: only items");
+        eq(-1, rows.headerRow(0), "and no header rows");
+        truth(rows.move(1) == 0 && rows.move(1) == 1, "moving still steps through items");
+    }
+
+    static void history() {
+        History h = new History();
+        truth(!h.canBack() && h.back(id -> true) == null, "nothing to go back to at first");
+        h.visit("a");
+        h.visit("b");
+        h.visit("b");
+        h.visit("c");
+        eq("b", h.back(id -> true), "back");
+        eq("a", h.back(id -> true), "back again");
+        eq("b", h.forward(id -> true), "forward");
+        h.visit("d");
+        truth(!h.canForward(), "a new visit drops the forward entries");
+        eq("a", h.back(id -> !id.equals("b")), "back skips entries that are gone");
     }
 
     static List<String> names(Iterable<?> things) {

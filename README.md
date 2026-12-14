@@ -2,7 +2,7 @@
 
 An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories and places beside a grouped list, built on Patchbay's Framework: Browser.
 
-**Status: stage 1, step 3a (0.1.0-dev.5).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
+**Status: stage 1, step 3b (0.1.0-dev.6).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
 
 - **Sidebar:** CATEGORIES: Instruments, Audio FX, Note FX, Plug-ins, Presets, Samples, Clips.
   - Click a category to see everything in it as open groups: devices by category, plug-ins by vendor, presets, samples and clips by folder.
@@ -19,6 +19,11 @@ An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories
   - Add items by right-clicking one › **Add to collection**, or select an item and press **1–9**. The digits stand for the first nine top-level collections (shown before their names); pressing one again takes the item out. The list shows those digits beside the items in them.
   - In a collection, right-click an item › **Remove from …**.
   - They are saved in `collections.json` in the mod's data folder, which updates keep.
+- **List options:** right-click the list's title bar or an empty spot (or any item › List options):
+  - **Group items:** on, or one flat list.
+  - **Keep groups open:** groups can't fold.
+  - **Sort by name** or **Sort by most used:** most used counts what you insert or drag from Simple Browser (Bitwig keeps no counts a mod can read). New uses re-sort the list the next time it is shown. **Forget how often items were used…** clears the counts.
+- **Back and forward:** the ‹ › buttons in the title bar, Cmd+[ and Cmd+], Alt+← and Alt+→ while the list has focus, or a mouse's Back and Forward buttons if Bitwig passes them as keys.
 - **Search:** the field at the top narrows the shown list as you type. Every word must match the name, group, vendor, category or format. While you search, the first match is selected.
 - **Keys:** ↑↓ and Page Up/Down move the selection, Enter inserts it, and Escape clears the search. These work from the search field and from the list. Space plays or stops the preview while the list has focus (click it first).
 - **Preview:** selecting a sample or clip plays it.
@@ -27,7 +32,7 @@ An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories
 - The wheel or trackpad scrolls the pane under the pointer.
 - Drag the divider to resize the sidebar. Its width and the last category are remembered.
 
-Coming next (step 3b): dragging items onto a collection, places (your folders), back/forward, and list options (grouping on/off, always open, sort by name or use).
+Coming next (step 3c): places (your folders), and dragging items onto a collection.
 
 - Built against Bitwig 6.1.10 (macOS). It runs on that version only, for now.
 - Needs Framework: Browser 0.4.0-dev.1 or later (which brings Framework: Settings).

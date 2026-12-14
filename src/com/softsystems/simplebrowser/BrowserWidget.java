@@ -44,6 +44,8 @@ import com.softsystems.simplebrowser.model.Collections;
 import com.softsystems.simplebrowser.model.CompleteListing;
 import com.softsystems.simplebrowser.model.Group;
 import com.softsystems.simplebrowser.model.Grouping;
+import com.softsystems.simplebrowser.model.History;
+import com.softsystems.simplebrowser.model.ListOptions;
 import com.softsystems.simplebrowser.model.ResultRows;
 import com.softsystems.simplebrowser.model.Search;
 import com.softsystems.simplebrowser.model.SideTree;
@@ -69,6 +71,11 @@ import com.softsystems.simplebrowser.model.SideTree;
  * Right-click an item to add it to any collection or remove it from the shown one; right-click a
  * collection to make one inside it, rename it or delete it.
  *
+ * List options (right-click the title bar or empty space): items in groups or one flat list,
+ * groups always open, sorted by name or by use (what was inserted or dragged from here). The ‹ ›
+ * buttons, Cmd+[ / Cmd+] (Alt+← / Alt+→ in the list) and the Back / Forward keys go back and
+ * forward through the nodes shown.
+ *
  * Every Bitwig name is macOS 6.1.10's; each import names its 6.1.4 class. Everything Bitwig
  * calls is guarded: a failure is logged and never reaches Bitwig (Framework: Browser would drop
  * the view if a callback threw).
@@ -85,9 +92,11 @@ final class BrowserWidget extends dws implements dsF {
     private static final double LIST_MIN = 200;
     private static final double DIVIDER_GRAB = 4;
     private static final double RADIUS = 3;
+    private static final double NAV = 18;  // each of the ‹ › buttons in the title bar
 
     private static final String SIDE_WIDTH = "sideWidth";
     private static final String LAST_NODE = "lastNode";
+    private static ListOptions options = loadOptions(); // shared by every Simple Browser
     private static final String CATEGORIES = "sec:categories";
     private static final String COLLECTIONS = "sec:collections";
     private static final String COLLECTION = "col:"; // + a collection's id: its sidebar node
@@ -112,6 +121,10 @@ final class BrowserWidget extends dws implements dsF {
     private Map<String, String> slotMarks = Map.of();      // item key -> "1 3": the numbered collections it is in
     private Map<String, String> groupOwners = Map.of();    // the shown collection's group titles -> collection ids
     private String notice = "";                            // said in place of the count, until the next move
+    private History history;                               // this panel's back and forward, kept in its state
+    private List<Group> arranged;                          // unfiltered as the options show it, kept while typing
+    private List<Group> arrangedFrom;
+    private ListOptions arrangedWith;
     private final Runnable collectionsListener = () -> safely("showing the changed collections", this::collectionsChanged);
     private long lastPaintFailure;
 
@@ -130,6 +143,7 @@ final class BrowserWidget extends dws implements dsF {
     @SuppressWarnings("unchecked")
     private void setUp() {
         folds = (Map<String, Set<String>>) panel.state().computeIfAbsent("folds", k -> new HashMap<String, Set<String>>());
+        history = (History) panel.state().computeIfAbsent("history", k -> new History());
         sideWidth = Math.max(SIDE_MIN, SimpleBrowser.SETTINGS.getInt(SIDE_WIDTH, (int) SIDE_DEFAULT));
         side.section(COLLECTIONS, "COLLECTIONS");
         side.section(CATEGORIES, "CATEGORIES");
@@ -138,8 +152,7 @@ final class BrowserWidget extends dws implements dsF {
         CollectionStore.listen(collectionsListener);
         panel.onDispose(() -> CollectionStore.unlisten(collectionsListener));
         String last = SimpleBrowser.SETTINGS.get(LAST_NODE, Category.INSTRUMENTS.nodeId());
-        boolean known = Category.ofNode(last) != null || collectionOf(last) != null;
-        show(known ? last : Category.INSTRUMENTS.nodeId(), false);
+        go(exists(last) ? last : Category.INSTRUMENTS.nodeId());
     }
 
     // ---------- Sizes and Bitwig's typed self ----------
@@ -301,7 +314,7 @@ final class BrowserWidget extends dws implements dsF {
         if (first < 0 || first >= rows.size()) return null;
         int group = rows.get(first).group();
         int headerRow = list.headerRow(group);
-        if (top + headerRow * row - listScroll >= top) return null;
+        if (headerRow < 0 || top + headerRow * row - listScroll >= top) return null; // no headers, or the header is in view
         double y = top;
         int next = list.headerRow(group + 1);
         if (next >= 0) y = Math.min(top, top + next * row - listScroll - row);
@@ -414,7 +427,11 @@ final class BrowserWidget extends dws implements dsF {
 
     private void paintList(mew g, Look k, double left, double right, double h) {
         double row = px(ROW), top = listTop();
-        text(g, k, title, left + px(PAD), 0, top, right - left - px(PAD * 2) - px(80), k.text);
+        double navX = left + px(PAD);
+        chevron(g, navX, 0, px(NAV), top, true, history.canBack() ? k.dim : k.faint);
+        chevron(g, navX + px(NAV), 0, px(NAV), top, false, history.canForward() ? k.dim : k.faint);
+        double titleX = navX + px(NAV * 2) + px(4);
+        text(g, k, title, titleX, 0, top, right - titleX - px(PAD) - px(80), k.text);
         if (!loading) {
             String count = countText();
             double cw = k.font.sxw(count).FUU();
@@ -497,6 +514,24 @@ final class BrowserWidget extends dws implements dsF {
         g.Nr(); // fill
     }
 
+    /** A ‹ or › button: a small triangle centred in its box. */
+    private void chevron(mew g, double x, double y, double w, double h, boolean left, iK colour) {
+        double s = px(3.5), cx = x + w / 2, cy = y + h / 2;
+        g.Ac();
+        if (left) {
+            g.PDZ(cx + s / 2, cy - s);
+            g.sxw(cx + s / 2, cy + s);
+            g.sxw(cx - s * 0.7, cy);
+        } else {
+            g.PDZ(cx - s / 2, cy - s);
+            g.sxw(cx - s / 2, cy + s);
+            g.sxw(cx + s * 0.7, cy);
+        }
+        g.byo();
+        g.oUy(colour);
+        g.Nr();
+    }
+
     private void roundRect(mew g, double x, double y, double w, double h, iK colour) {
         g.oUy(colour);
         g.upb(x, y, w, h, px(RADIUS)); // fill a rounded rectangle
@@ -518,9 +553,15 @@ final class BrowserWidget extends dws implements dsF {
                 int row = sideRowAt(y);
                 return row < 0 ? null : new Click(() -> sideClick(row, x));
             }
+            if (y < listTop()) { // the title bar: ‹ and ›
+                double nx = x - (split + 1) - px(PAD);
+                if (nx >= 0 && nx < px(NAV)) return new Click(this::back);
+                if (nx >= px(NAV) && nx < px(NAV * 2)) return new Click(this::forward);
+                return null;
+            }
             int row = listRowAt(y);
             if (row < 0) return null;
-            if (list.rows().get(row) instanceof ResultRows.Header) return new Click(() -> {
+            if (list.rows().get(row) instanceof ResultRows.Header) return options.alwaysOpen() ? null : new Click(() -> {
                 list.toggle(row);
                 clampScroll();
                 Gcw();
@@ -541,7 +582,8 @@ final class BrowserWidget extends dws implements dsF {
         } else {
             double arrowRight = px(PAD) + px(INDENT) * r.depth() + px(ARROW);
             if (r.expandable() && x < arrowRight) expand(r.id());
-            else show(r.id(), r.id().equals(side.selected())); // the shown node again: read afresh
+            else if (r.id().equals(side.selected())) show(r.id(), true); // the shown node again: read afresh
+            else go(r.id());
         }
         clampScroll();
         Gcw();
@@ -596,16 +638,18 @@ final class BrowserWidget extends dws implements dsF {
         public void sxw(epY contents) {
             safely("dragging", () -> {
                 IndexHit hit = list.rows().get(row) instanceof ResultRows.Entry e ? e.hit() : null;
-                if (hit != null && !panel.dragLibraryItems(List.of(hit), contents)) {
-                    SimpleBrowser.MOD.log("Bitwig refused to drag " + hit.key());
-                }
+                if (hit == null) return;
+                if (panel.dragLibraryItems(List.of(hit), contents)) UsageStore.record(hit);
+                else SimpleBrowser.MOD.log("Bitwig refused to drag " + hit.key());
             });
         }
     }
 
     private void insertSelected() {
         IndexHit hit = list.selectedHit();
-        if (hit != null && !panel.insert(hit)) SimpleBrowser.MOD.log("Bitwig refused to insert " + hit.key());
+        if (hit == null) return;
+        if (panel.insert(hit)) UsageStore.record(hit);
+        else SimpleBrowser.MOD.log("Bitwig refused to insert " + hit.key());
     }
 
     /** Dragging the divider sets the sidebar's width, kept for next time. */
@@ -684,8 +728,9 @@ final class BrowserWidget extends dws implements dsF {
 
     /** Shows the shown node's groups as the search narrows them; while searching, the first match is selected. */
     private void applyFilter() {
-        List<Group> groups = Search.filter(unfiltered, query);
-        list.set(groups, query.isEmpty() || shownNode == null ? foldsOf(shownNode) : searchFolds);
+        List<Group> groups = Search.filter(arranged(), query);
+        Set<String> folded = options.alwaysOpen() ? new HashSet<>() : query.isEmpty() || shownNode == null ? foldsOf(shownNode) : searchFolds;
+        list.set(groups, folded, options.grouped());
         if (!query.isEmpty() && list.selected() < 0) list.move(1); // so Enter inserts the best guess
         status = loading ? "Loading…" : list.itemCount() > 0 ? "" : query.isEmpty() ? "Nothing here" : "No matches for “" + query + "”";
         clampScroll();
@@ -722,7 +767,20 @@ final class BrowserWidget extends dws implements dsF {
     boolean key(eqG event, boolean fromSearch) {
         eqD k = event.FUU(); // the key
         eqJ mods = event.hHo(); // the held modifiers
-        if (k == null || (mods != null && !mods.equals(eqJ.oUy))) return false; // eqJ.oUy: none
+        if (k == null) return false;
+        if (k.equals(eqI.kyO)) return back();     // the Back key
+        if (k.equals(eqI.ANt)) return forward();  // the Forward key
+        if (mods != null && mods.equals(eqJ.KvU)) { // Cmd alone
+            if (k.equals(eqI.kl)) return back();     // Cmd+[
+            if (k.equals(eqI.sxy)) return forward(); // Cmd+]
+            return false;
+        }
+        if (!fromSearch && mods != null && mods.equals(eqJ.t3)) { // Alt alone (the search field moves by words with it)
+            if (k.equals(eqI.MsL)) return back();    // Alt+Left
+            if (k.equals(eqI.XUJ)) return forward(); // Alt+Right
+            return false;
+        }
+        if (mods != null && !mods.equals(eqJ.oUy)) return false; // eqJ.oUy: none; Bitwig keeps the rest
         if (k.equals(eqI.CKY)) return move(1);    // Down
         if (k.equals(eqI.bli)) return move(-1);   // Up
         if (k.equals(eqI.ibR)) return move(10);   // Page Down
@@ -909,7 +967,10 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     private void listMenu(dMg menu, int row) {
-        if (row < 0 || !(list.rows().get(row) instanceof ResultRows.Entry entry)) return;
+        if (row < 0 || !(list.rows().get(row) instanceof ResultRows.Entry entry)) {
+            optionsMenu(menu); // the title bar, a header or empty space
+            return;
+        }
         list.select(row);
         Gcw();
         IndexHit hit = entry.hit();
@@ -917,8 +978,10 @@ final class BrowserWidget extends dws implements dsF {
         addRows(add, collections().roots(), hit);
         if (!collections().roots().isEmpty()) add.xIQ();
         add.sxw("New collection…", () -> newCollection(null, hit));
-        Collections.Collection in = shownNode != null && shownNode.startsWith(COLLECTION)
-                ? collections().get(groupOwners.get(list.groups().get(entry.group()).title())) : null;
+        Collections.Collection shown = collectionOf(shownNode);
+        Collections.Collection in = shown == null ? null : options.grouped()
+                ? collections().get(groupOwners.get(list.groups().get(entry.group()).title()))
+                : ownerOf(shown, hit);
         if (in != null) {
             menu.sxw("Remove from “" + in.name() + "”", () -> safely("removing from a collection", () -> {
                 collections().remove(in.id(), hit);
@@ -926,6 +989,93 @@ final class BrowserWidget extends dws implements dsF {
                 CollectionStore.changed();
             }));
         }
+        menu.xIQ();
+        optionsMenu(menu.oUy("List options"));
+    }
+
+    /** The collection, the shown one or one inside it, that holds the item itself (for a flat list). */
+    private Collections.Collection ownerOf(Collections.Collection shown, IndexHit hit) {
+        if (collections().contains(shown.id(), hit)) return shown;
+        for (Collections.Collection c : collections().all()) if (isInside(c, shown) && collections().contains(c.id(), hit)) return c;
+        return null;
+    }
+
+    // ---------- List options ----------
+
+    private void optionsMenu(dMg menu) {
+        menu.sxw(check(options.grouped()) + "Group items", () -> setOptions(options.withGrouped(!options.grouped())));
+        menu.sxw(check(options.alwaysOpen()) + "Keep groups open", () -> setOptions(options.withAlwaysOpen(!options.alwaysOpen())));
+        menu.xIQ();
+        menu.sxw(check(options.sort() == ListOptions.Sort.NAME) + "Sort by name", () -> setOptions(options.withSort(ListOptions.Sort.NAME)));
+        menu.sxw(check(options.sort() == ListOptions.Sort.MOST_USED) + "Sort by most used",
+                () -> setOptions(options.withSort(ListOptions.Sort.MOST_USED)));
+        menu.xIQ();
+        menu.sxw("Forget how often items were used…", () -> confirm("Forget how often items were used?", () -> {
+            UsageStore.clear();
+            arranged = null;
+            applyFilter();
+        }));
+    }
+
+    private static String check(boolean on) {
+        return on ? "✓  " : "";
+    }
+
+    private void setOptions(ListOptions o) {
+        safely("changing the list options", () -> {
+            options = o;
+            SimpleBrowser.SETTINGS.putBoolean("grouped", o.grouped());
+            SimpleBrowser.SETTINGS.putBoolean("alwaysOpen", o.alwaysOpen());
+            SimpleBrowser.SETTINGS.put("sort", o.sort().name());
+            applyFilter();
+        });
+    }
+
+    private static ListOptions loadOptions() {
+        try {
+            ListOptions.Sort sort = ListOptions.Sort.valueOf(SimpleBrowser.SETTINGS.get("sort", ListOptions.Sort.NAME.name()));
+            return new ListOptions(SimpleBrowser.SETTINGS.getBoolean("grouped", true), SimpleBrowser.SETTINGS.getBoolean("alwaysOpen", false), sort);
+        } catch (Throwable t) {
+            return ListOptions.DEFAULT;
+        }
+    }
+
+    /** The shown node's groups as the options show them; worked out again only when they or the options change. */
+    private List<Group> arranged() {
+        if (arranged == null || arrangedFrom != unfiltered || !options.equals(arrangedWith)) {
+            arranged = options.arrange(unfiltered, UsageStore.get(), title);
+            arrangedFrom = unfiltered;
+            arrangedWith = options;
+        }
+        return arranged;
+    }
+
+    // ---------- Back and forward ----------
+
+    /** Shows a node and records it in the history. */
+    private void go(String nodeId) {
+        history.visit(nodeId);
+        show(nodeId, false);
+    }
+
+    private boolean exists(String nodeId) {
+        return nodeId != null && (Category.ofNode(nodeId) != null || collectionOf(nodeId) != null);
+    }
+
+    private boolean back() {
+        String id = history.back(this::exists);
+        if (id == null) return false;
+        show(id, false);
+        Gcw();
+        return true;
+    }
+
+    private boolean forward() {
+        String id = history.forward(this::exists);
+        if (id == null) return false;
+        show(id, false);
+        Gcw();
+        return true;
     }
 
     /** One row per collection (✓ where the item is); a collection with collections inside is a sub-menu. */
@@ -958,7 +1108,7 @@ final class BrowserWidget extends dws implements dsF {
                 CollectionStore.changed();
             } else {
                 CollectionStore.changed();
-                show(COLLECTION + c.id(), false);
+                go(COLLECTION + c.id());
             }
         });
     }

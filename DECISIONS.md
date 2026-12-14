@@ -110,3 +110,12 @@ Dragging onto our own sidebar needs Bitwig's drop-target API. No published mod u
 **Not verified until tested in Bitwig:**
 - whether `panel.insert` and `dragLibraryItems` accept an item read back from the file rather than one fresh from the library;
 - whether Enter in the name dialog presses OK.
+
+## 2026-12-14: List options, use counts, history (step 3b)
+
+- **Global options:** grouping, always-open and sort apply to every node and every open Simple Browser, and are saved in the mod's settings. Per-node options would add UI for little gain.
+- **Use counts** live in `usage.json` in the data folder, counting inserts and drag starts from Simple Browser. A cancelled drag still counts: the mod can't see whether a drop happened. A new use doesn't re-sort the open list at once, so the list doesn't jump under the pointer; it applies the next time the list is shown.
+- **The flat list** has no header rows, shows each item once, and is sorted by the chosen order.
+- **History** is per panel, kept in the panel's state, up to 100 nodes. Entries for deleted collections are skipped.
+- **Keys:** Cmd+[ / Cmd+] (Cmd is Bitwig's platform shortcut modifier, `eqJ.KvU`). Alt+← / Alt+→ only while the list has focus, because the search field uses Alt+arrows to move by word. Also the Back and Forward keys. Brackets are awkward on AZERTY keyboards, hence the Alt pair.
+- **Refactor:** `DataFiles` now holds the safe read and write (atomic write, unreadable file moved aside) for both `collections.json` and `usage.json`.

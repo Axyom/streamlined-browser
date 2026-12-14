@@ -4,7 +4,7 @@
     "id": "simple-browser",
     "name": "Browser: Simple Browser",
     "area": "Browser",
-    "version": "0.1.0-dev.5",
+    "version": "0.1.0-dev.6",
     "author": "Softsystems",
     "description": "An Ableton-style browser: a sidebar of categories beside a grouped list, with instant search, keyboard control and sample preview. Choose it under Browser view in Settings > Mods",
     "documentation": "readme"
