@@ -1,9 +1,11 @@
 package com.softsystems.simplebrowser.model;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The sidebar: sections (COLLECTIONS, CATEGORIES, PLACES...) holding nodes, which may hold child
@@ -18,6 +20,10 @@ public final class SideTree {
 
     /** A child node to add: its id, label and item count (negative: none shown). */
     public record Child(String id, String label, int count) {
+    }
+
+    /** A node with its own children, for {@link #tree}. */
+    public record Branch(String id, String label, int count, List<Branch> children) {
     }
 
     private static final class Node {
@@ -76,6 +82,44 @@ public final class SideTree {
         parent.children.clear();
         parent.children.addAll(fresh);
         rebuild();
+    }
+
+    /**
+     * Replaces everything under a section or node with a tree of nodes. A node keeps being expanded,
+     * and stays selected, if its id is in the new tree.
+     */
+    public void tree(String parentId, List<Branch> branches) {
+        Node parent = byId.get(parentId);
+        if (parent == null) return;
+        Set<String> open = new HashSet<>();
+        for (Node old : parent.children) collectOpen(old, open);
+        String keep = selected;
+        for (Node old : parent.children) forget(old);
+        parent.children.clear();
+        for (Branch b : branches) {
+            Node n = build(b, open);
+            if (n != null) parent.children.add(n);
+        }
+        if (keep != null && byId.containsKey(keep)) selected = keep;
+        rebuild();
+    }
+
+    private static void collectOpen(Node n, Set<String> open) {
+        if (n.expanded) open.add(n.id);
+        for (Node c : n.children) collectOpen(c, open);
+    }
+
+    private Node build(Branch b, Set<String> open) {
+        if (byId.containsKey(b.id())) return null; // ids are unique in the whole tree
+        Node n = new Node(b.id(), b.label(), false);
+        n.count = b.count();
+        n.expanded = open.contains(b.id());
+        byId.put(n.id, n);
+        for (Branch c : b.children()) {
+            Node child = build(c, open);
+            if (child != null) n.children.add(child);
+        }
+        return n;
     }
 
     /** Sets the item count shown after a node's label; negative hides it. */

@@ -21,6 +21,9 @@ public final class ModelTest {
         sideTree();
         search();
         completeListing();
+        json();
+        collections();
+        sideTreeRebuild();
         System.out.println("TESTS_OK checks=" + checks);
     }
 
@@ -189,7 +192,79 @@ public final class ModelTest {
         eq(10, got.get(0).searches(), "no more searches than the budget");
     }
 
-    static List<String> names(List<IndexHit> hits) {
+    static void json() {
+        Object v = Json.parse(" {\"a\": [1, 2.5, true, null, \"x\\\"y\\u00e9\\n\"], \"b\": {}} ");
+        eq("{a=[1.0, 2.5, true, null, x\"yé\n], b={}}", String.valueOf(v), "parses objects, arrays, numbers, escapes");
+        eq(v, Json.parse(Json.write(v)), "what it writes reads back the same");
+        boolean threw = false;
+        try {
+            Json.parse("{\"a\": 1,}");
+        } catch (IllegalArgumentException e) {
+            threw = e.getMessage().contains("character");
+        }
+        truth(threw, "bad JSON throws, naming where");
+    }
+
+    static void collections() {
+        Collections c = new Collections();
+        Collections.Collection drums = c.create(null, "  Drums ");
+        eq("Drums", drums.name(), "names are trimmed");
+        eq(null, c.create(null, "   "), "a blank name makes nothing");
+        Collections.Collection kicks = c.create(drums.id(), "Kicks");
+        Collections.Collection hard = c.create(kicks.id(), "Hard");
+        Collections.Collection fx = c.create(null, "FX");
+        IndexHit bd = sample("/lib/Kicks/BD 01.wav"), sn = sample("/lib/Snares/SN 01.wav"), q = plugin("Pro-Q 3", "FabFilter", "audio", "vst3");
+        truth(c.add(drums.id(), sn) && c.add(kicks.id(), bd) && c.add(hard.id(), bd) && c.add(fx.id(), q), "items are added");
+        truth(!c.add(drums.id(), sn), "an item is in a collection once");
+        eq("Drums  ›  Kicks  ›  Hard", c.path(hard.id()), "a path goes from the top level down");
+        eq(3, c.count(drums.id()), "a count includes the collections inside");
+        eq(List.of("Drums", "Kicks", "Kicks  ›  Hard"), titles(c.groups(drums.id())), "a collection lists its own items, then each one inside");
+        eq(List.of("Hard"), titles(c.groups(hard.id())), "a nested collection shown alone");
+        eq(List.of(drums.id(), kicks.id(), hard.id()), List.copyOf(c.groupOwners(drums.id()).values()), "each group's own collection, in order");
+        eq(1, c.slotOf(drums.id()), "the first top-level collection is slot 1");
+        eq(0, c.slotOf(kicks.id()), "nested collections have no slot");
+        eq(List.of("Drums", "Kicks", "Hard", "FX"), names(c.all()), "all: parents before children");
+        truth(!c.toggle(drums.id(), sn) && !c.contains(drums.id(), sn), "toggle removes what is there");
+        truth(c.toggle(drums.id(), sn), "toggle adds what isn't");
+
+        Collections back = Collections.fromJson(c.toJson());
+        eq(c.toJson(), back.toJson(), "the JSON reads back to the same collections");
+        eq(List.of("Drums", "Kicks", "Hard", "FX"), names(back.all()), "nesting survives saving");
+        IndexHit saved = back.get(hard.id()).items().get(0);
+        eq(bd.file(), saved.file(), "an item keeps its file");
+        eq(bd.key(), saved.key(), "and its key");
+        truth(back.create(null, "New").id().equals("c5"), "new ids continue after the saved ones");
+
+        truth(c.rename(kicks.id(), "Kick drums") && c.path(hard.id()).startsWith("Drums  ›  Kick drums"), "rename");
+        truth(c.delete(kicks.id()) && c.get(hard.id()) == null && c.count(drums.id()) == 1, "delete takes the collections inside with it");
+
+        Collections partly = Collections.fromJson("{\"collections\": [{\"id\": \"c1\", \"name\": \"Ok\", \"items\": [{\"name\": \"x\", \"key\": \"k\", \"future\": 1}]}, {\"name\": \"no id\"}, 7]}");
+        eq(List.of("Ok"), names(partly.all()), "entries that can't be read are skipped, unknown fields ignored");
+        eq(1, partly.get("c1").items().size(), "an item with unknown fields is kept");
+    }
+
+    static void sideTreeRebuild() {
+        SideTree t = new SideTree();
+        t.section("sec:c", "COLLECTIONS");
+        SideTree.Branch hard = new SideTree.Branch("col:c3", "Hard", 1, List.of());
+        SideTree.Branch kicks = new SideTree.Branch("col:c2", "Kicks", 2, List.of(hard));
+        t.tree("sec:c", List.of(new SideTree.Branch("col:c1", "Drums", 3, List.of(kicks))));
+        t.expand("col:c1", true);
+        t.select("col:c2");
+        t.tree("sec:c", List.of(new SideTree.Branch("col:c1", "Drums", 4, List.of(kicks)), new SideTree.Branch("col:c4", "FX", 0, List.of())));
+        eq(List.of("sec:c", "col:c1", "col:c2", "col:c4"), ids(t), "a rebuilt tree keeps what was expanded");
+        eq("col:c2", t.selected(), "and the selection, if it is still there");
+        t.tree("sec:c", List.of());
+        eq(null, t.selected(), "a node that went is no longer selected");
+    }
+
+    static List<String> names(Iterable<?> things) {
+        List<String> n = new ArrayList<>();
+        for (Object o : things) n.add(o instanceof IndexHit h ? h.name() : ((Collections.Collection) o).name());
+        return n;
+    }
+
+    static List<String> namesOfHits(List<IndexHit> hits) {
         List<String> n = new ArrayList<>();
         for (IndexHit h : hits) n.add(h.name());
         return n;

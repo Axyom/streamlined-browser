@@ -90,3 +90,23 @@ What it may miss, and how that shows:
 In either case the count shows "+" and the log names the prefixes still capped.
 
 Rejected alternative: searching live only while typing. That fixes search, but browsing a category would still miss items.
+
+## 2026-12-14: Step 3 split; how collections are kept
+
+Step 3 is split into two testable parts:
+- **3a, collections:** the model, saving, the sidebar section, right-click menus, name dialogs, and keys 1–9.
+- **3b:** dragging rows onto a collection, places, back/forward, and the list options.
+
+Dragging onto our own sidebar needs Bitwig's drop-target API. No published mod uses it, so it comes after the parts with known recipes.
+
+**Collections are kept** in `collections.json`, in the mod's `data` resource (`persistence: preserve`), written after every change through a temp file and an atomic move.
+- **Items:** each item keeps every field the library gave (key, kind, name, file, vendor, category, format, device type), so a collection shows without asking the library. Items are told apart by the library key.
+- **Unreadable file:** it is never written over; it is moved aside as `collections.unreadable-<time>.json` on the first change.
+- **Format:** the file has a version (1), and unknown fields are ignored.
+- **JSON:** the mod has its own small JSON reader and writer (`model/Json`), because Java has none and the mod takes no dependencies beyond Bitwig and Patchbay.
+
+**Keys 1–9** toggle the selected item in the first nine top-level collections, which the sidebar numbers. This is Ableton's quick-assign idea with numbered collections in place of colours. In the search field the digits are typed, as everywhere else.
+
+**Not verified until tested in Bitwig:**
+- whether `panel.insert` and `dragLibraryItems` accept an item read back from the file rather than one fresh from the library;
+- whether Enter in the name dialog presses OK.

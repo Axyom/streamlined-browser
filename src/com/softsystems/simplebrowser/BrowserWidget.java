@@ -6,18 +6,25 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import bitwig.obf.dKW; // a mouse press (6.1.4: dJH)
 import bitwig.obf.dKX; // a mouse release (6.1.4: dJI)
 import bitwig.obf.dKe; // a press that can become a drag (6.1.4: dIR)
 import bitwig.obf.dLb; // a mouse move while pressed (6.1.4: dJM)
 import bitwig.obf.dLc; // a wheel or trackpad scroll (6.1.4: dJN)
+import bitwig.obf.dMg; // a right-click menu (6.1.4: dKW)
+import bitwig.obf.dXW; // a box: a row or a column (6.1.4: dWb)
 import bitwig.obf.doD; // a widget, as Bitwig types it (6.1.4: dns)
 import bitwig.obf.dsF; // told when the UI scale around a widget changes (6.1.4: drv)
 import bitwig.obf.dtg; // a mouse gesture: press, moves, release (6.1.4: drX)
 import bitwig.obf.dtm; // a scroll handler (6.1.4: dsc)
 import bitwig.obf.dvT; // a window (6.1.4: duG)
+import bitwig.obf.dvk; // a small dialog with OK and Cancel (6.1.4: dtX)
 import bitwig.obf.dws; // a widget (6.1.4: dve)
+import bitwig.obf.dzS; // what can take the keyboard focus (6.1.4: dyC)
+import bitwig.obf.eeP; // a one-line text editor (6.1.4: ecV)
+import bitwig.obf.eea; // a text editor's buffer (6.1.4: ecg)
 import bitwig.obf.egT; // a theme colour (6.1.4: eeY)
 import bitwig.obf.epY; // what a drag carries (6.1.4: eoh)
 import bitwig.obf.eqD; // a key (6.1.4: eoO)
@@ -33,6 +40,8 @@ import com.bitwig.base.geom.hGj; // an axis (6.1.4: IBe)
 import com.bitwig.graphics.OMF; // a font (6.1.4: Hpk)
 import com.bitwig.graphics.mew; // Bitwig's drawing surface (6.1.4: SYo)
 import com.softsystems.simplebrowser.model.Category;
+import com.softsystems.simplebrowser.model.Collections;
+import com.softsystems.simplebrowser.model.CompleteListing;
 import com.softsystems.simplebrowser.model.Group;
 import com.softsystems.simplebrowser.model.Grouping;
 import com.softsystems.simplebrowser.model.ResultRows;
@@ -54,6 +63,12 @@ import com.softsystems.simplebrowser.model.SideTree;
  * the search; while the list has it, Space plays or stops the preview. Selecting a sample or clip
  * previews it.
  *
+ * Collections (CollectionStore): the COLLECTIONS section lists them, nested; showing one lists
+ * its items, then each collection inside it as an open group. The keys 1–9 add the selected item to
+ * the first nine top-level collections, or take it out (the list marks items with those numbers).
+ * Right-click an item to add it to any collection or remove it from the shown one; right-click a
+ * collection to make one inside it, rename it or delete it.
+ *
  * Every Bitwig name is macOS 6.1.10's; each import names its 6.1.4 class. Everything Bitwig
  * calls is guarded: a failure is logged and never reaches Bitwig (Framework: Browser would drop
  * the view if a callback threw).
@@ -74,6 +89,9 @@ final class BrowserWidget extends dws implements dsF {
     private static final String SIDE_WIDTH = "sideWidth";
     private static final String LAST_NODE = "lastNode";
     private static final String CATEGORIES = "sec:categories";
+    private static final String COLLECTIONS = "sec:collections";
+    private static final String COLLECTION = "col:"; // + a collection's id: its sidebar node
+    private static final String NEW_COLLECTION = "act:new-collection";
 
     private Panel panel;
     private final SideTree side = new SideTree();
@@ -91,6 +109,10 @@ final class BrowserWidget extends dws implements dsF {
     private final Set<String> searchFolds = new HashSet<>(); // folds while searching, forgotten when the search changes
     private Runnable clearSearch = () -> { };
     private int showing;        // counts show() calls, so a late answer for an earlier click is dropped
+    private Map<String, String> slotMarks = Map.of();      // item key -> "1 3": the numbered collections it is in
+    private Map<String, String> groupOwners = Map.of();    // the shown collection's group titles -> collection ids
+    private String notice = "";                            // said in place of the count, until the next move
+    private final Runnable collectionsListener = () -> safely("showing the changed collections", this::collectionsChanged);
     private long lastPaintFailure;
 
     private BrowserWidget() {
@@ -109,10 +131,15 @@ final class BrowserWidget extends dws implements dsF {
     private void setUp() {
         folds = (Map<String, Set<String>>) panel.state().computeIfAbsent("folds", k -> new HashMap<String, Set<String>>());
         sideWidth = Math.max(SIDE_MIN, SimpleBrowser.SETTINGS.getInt(SIDE_WIDTH, (int) SIDE_DEFAULT));
+        side.section(COLLECTIONS, "COLLECTIONS");
         side.section(CATEGORIES, "CATEGORIES");
         for (Category c : Category.values()) side.node(CATEGORIES, c.nodeId(), c.label, true);
+        refreshCollections();
+        CollectionStore.listen(collectionsListener);
+        panel.onDispose(() -> CollectionStore.unlisten(collectionsListener));
         String last = SimpleBrowser.SETTINGS.get(LAST_NODE, Category.INSTRUMENTS.nodeId());
-        show(Category.ofNode(last) == null ? Category.INSTRUMENTS.nodeId() : last, false);
+        boolean known = Category.ofNode(last) != null || collectionOf(last) != null;
+        show(known ? last : Category.INSTRUMENTS.nodeId(), false);
     }
 
     // ---------- Sizes and Bitwig's typed self ----------
@@ -147,6 +174,11 @@ final class BrowserWidget extends dws implements dsF {
 
     /** Shows a sidebar node in the list; {@code refresh} reads the library afresh. */
     private void show(String nodeId, boolean refresh) {
+        notice = "";
+        if (nodeId.startsWith(COLLECTION)) {
+            showCollection(nodeId);
+            return;
+        }
         Category category = Category.ofNode(nodeId);
         if (category == null) return;
         String group = Category.groupOfNode(nodeId);
@@ -416,7 +448,8 @@ final class BrowserWidget extends dws implements dsF {
         }
         IndexHit hit = ((ResultRows.Entry) r).hit();
         if (index == list.selected()) roundRect(g, left + px(4), y + 1, right - left - px(8), row - 2, k.selection);
-        String detail = detail(hit);
+        String marks = slotMarks.getOrDefault(CompleteListing.key(hit), "");
+        String detail = marks.isEmpty() ? detail(hit) : detail(hit).isEmpty() ? marks : marks + "    " + detail(hit);
         double detailWidth = detail.isEmpty() ? 0 : k.font.sxw(detail).FUU();
         if (!detail.isEmpty()) g.sxw(right - px(PAD) - detailWidth, k.baseline(y, row), detail, k.faint);
         double nameX = left + px(PAD) + px(ARROW);
@@ -503,6 +536,8 @@ final class BrowserWidget extends dws implements dsF {
         SideTree.Row r = side.rows().get(row);
         if (r.section()) {
             side.toggle(r.id());
+        } else if (r.id().equals(NEW_COLLECTION)) {
+            newCollection(null, null);
         } else {
             double arrowRight = px(PAD) + px(INDENT) * r.depth() + px(ARROW);
             if (r.expandable() && x < arrowRight) expand(r.id());
@@ -547,6 +582,7 @@ final class BrowserWidget extends dws implements dsF {
             if (pressed) return;
             pressed = true;
             ju_(); // the list takes the keyboard focus
+            notice = "";
             safely("selecting", () -> {
                 list.select(row);
                 Gcw();
@@ -657,6 +693,7 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     private String countText() {
+        if (!notice.isEmpty()) return notice;
         int shown = list.itemCount(), total = 0;
         for (Group g : unfiltered) total += g.items().size();
         Category category = Category.ofNode(shownNode);
@@ -700,6 +737,8 @@ final class BrowserWidget extends dws implements dsF {
             search("");
             return true;
         }
+        int slot = fromSearch ? 0 : slotKey(k);  // 1–9 (typed into the search field there)
+        if (slot > 0) return toggleSlot(slot);
         if (!fromSearch && k.equals(eqI.zYy)) {   // Space
             togglePreview();
             return true;
@@ -708,6 +747,7 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     private boolean move(int delta) {
+        notice = "";
         int row = list.move(delta);
         if (row < 0) return false;
         reveal(row);
@@ -746,6 +786,239 @@ final class BrowserWidget extends dws implements dsF {
     private void togglePreview() {
         if (panel.previewPlaying()) panel.stopPreview();
         else previewSelected();
+    }
+
+    // ---------- Collections ----------
+
+    private static Collections collections() {
+        return CollectionStore.get();
+    }
+
+    /** The collection a sidebar node shows, or null. */
+    private static Collections.Collection collectionOf(String nodeId) {
+        return nodeId != null && nodeId.startsWith(COLLECTION) ? collections().get(nodeId.substring(COLLECTION.length())) : null;
+    }
+
+    private void showCollection(String nodeId) {
+        Collections.Collection c = collectionOf(nodeId);
+        if (c == null) { // deleted meanwhile
+            show(Category.INSTRUMENTS.nodeId(), false);
+            return;
+        }
+        ++showing; // drops a library answer still on its way for an earlier click
+        side.select(nodeId);
+        SimpleBrowser.SETTINGS.put(LAST_NODE, nodeId);
+        if (!nodeId.equals(shownNode)) {
+            listScroll = 0;
+            shownNode = nodeId;
+        }
+        unfiltered = collections().groups(c.id());
+        groupOwners = collections().groupOwners(c.id());
+        loading = false;
+        title = collections().path(c.id());
+        applyFilter();
+        if (unfiltered.isEmpty() && query.isEmpty()) status = "Empty. Right-click an item › Add to collection, or select one and press "
+                + (collections().slotOf(c.id()) > 0 ? collections().slotOf(c.id()) : "1–9") + ".";
+    }
+
+    /** Rebuilds the COLLECTIONS section and the 1–9 marks from the store. */
+    private void refreshCollections() {
+        Collections cs = collections();
+        List<SideTree.Branch> branches = new ArrayList<>();
+        for (Collections.Collection c : cs.roots()) branches.add(branch(cs, c));
+        branches.add(new SideTree.Branch(NEW_COLLECTION, "New collection…", -1, List.of()));
+        side.tree(COLLECTIONS, branches);
+        Map<String, String> marks = new HashMap<>();
+        List<Collections.Collection> slots = cs.slots();
+        for (int i = 0; i < slots.size(); i++) {
+            String digit = Integer.toString(i + 1);
+            for (IndexHit h : slots.get(i).items()) marks.merge(CompleteListing.key(h), digit, (a, b) -> a + " " + b);
+        }
+        slotMarks = marks;
+    }
+
+    private static SideTree.Branch branch(Collections cs, Collections.Collection c) {
+        List<SideTree.Branch> children = new ArrayList<>();
+        for (Collections.Collection child : c.children()) children.add(branch(cs, child));
+        int slot = cs.slotOf(c.id());
+        String label = slot > 0 ? slot + "   " + c.name() : c.name();
+        return new SideTree.Branch(COLLECTION + c.id(), label, cs.count(c.id()), children);
+    }
+
+    /** The store changed (here or in another Simple Browser): redraw the section, and the list if it shows a collection. */
+    private void collectionsChanged() {
+        if (!panel.live()) return;
+        refreshCollections();
+        if (shownNode != null && shownNode.startsWith(COLLECTION)) {
+            String keep = notice;
+            showCollection(shownNode);
+            notice = keep;
+        }
+        clampScroll();
+        Gcw();
+    }
+
+    /** The slot a number key stands for: 1–9, or 0 for any other key. */
+    private static int slotKey(eqD k) {
+        eqD[] digits = {eqI.idn, eqI.nQn, eqI.G3A, eqI.KoX, eqI.KBl, eqI.i3E, eqI.QOQ, eqI.gs, eqI.oWP}; // the keys 1–9
+        for (int i = 0; i < digits.length; i++) if (k.equals(digits[i])) return i + 1;
+        return 0;
+    }
+
+    /** Adds the selected item to the numbered collection, or takes it out. */
+    private boolean toggleSlot(int slot) {
+        IndexHit hit = list.selectedHit();
+        if (hit == null) return false;
+        List<Collections.Collection> slots = collections().slots();
+        if (slot > slots.size()) {
+            notice = "No collection " + slot + " yet";
+            Gcw();
+            return true;
+        }
+        toggle(slots.get(slot - 1), hit);
+        return true;
+    }
+
+    private void toggle(Collections.Collection c, IndexHit hit) {
+        boolean in = collections().toggle(c.id(), hit);
+        notice = (in ? "Added to " : "Removed from ") + c.name();
+        CollectionStore.changed();
+    }
+
+    /** Right-click: Bitwig asks for the menu's rows and shows it if there are any. */
+    @Override
+    public void sxw(dMg menu, double x, double y, eqJ mods) {
+        safely("filling the menu", () -> {
+            if (x < split()) sideMenu(menu, sideRowAt(y));
+            else listMenu(menu, listRowAt(y));
+        });
+    }
+
+    private void sideMenu(dMg menu, int row) {
+        SideTree.Row r = row < 0 ? null : side.rows().get(row);
+        Collections.Collection c = r == null ? null : collectionOf(r.id());
+        if (c != null) {
+            String id = c.id();
+            menu.sxw("New collection inside “" + c.name() + "”…", () -> newCollection(id, null));
+            menu.sxw("Rename…", () -> rename(id));
+            menu.xIQ(); // a separator
+            menu.sxw("Delete “" + c.name() + "”…", () -> delete(id));
+        } else if (r == null || r.id().equals(COLLECTIONS) || r.id().equals(NEW_COLLECTION)) {
+            menu.sxw("New collection…", () -> newCollection(null, null));
+        }
+    }
+
+    private void listMenu(dMg menu, int row) {
+        if (row < 0 || !(list.rows().get(row) instanceof ResultRows.Entry entry)) return;
+        list.select(row);
+        Gcw();
+        IndexHit hit = entry.hit();
+        dMg add = menu.oUy("Add to collection"); // a sub-menu
+        addRows(add, collections().roots(), hit);
+        if (!collections().roots().isEmpty()) add.xIQ();
+        add.sxw("New collection…", () -> newCollection(null, hit));
+        Collections.Collection in = shownNode != null && shownNode.startsWith(COLLECTION)
+                ? collections().get(groupOwners.get(list.groups().get(entry.group()).title())) : null;
+        if (in != null) {
+            menu.sxw("Remove from “" + in.name() + "”", () -> safely("removing from a collection", () -> {
+                collections().remove(in.id(), hit);
+                notice = "Removed from " + in.name();
+                CollectionStore.changed();
+            }));
+        }
+    }
+
+    /** One row per collection (✓ where the item is); a collection with collections inside is a sub-menu. */
+    private void addRows(dMg menu, List<Collections.Collection> level, IndexHit hit) {
+        for (Collections.Collection c : level) {
+            String mark = collections().contains(c.id(), hit) ? "✓  " : "";
+            Runnable action = () -> safely("adding to a collection", () -> toggle(c, hit));
+            if (c.children().isEmpty()) {
+                menu.sxw(mark + c.name(), action);
+            } else {
+                dMg sub = menu.oUy(c.name());
+                sub.sxw(mark + "“" + c.name() + "” itself", action);
+                sub.xIQ();
+                addRows(sub, c.children(), hit);
+            }
+        }
+    }
+
+    /** Asks for a name and makes a collection (inside {@code parentId}, or at the top); adds {@code hit} to it if given. */
+    private void newCollection(String parentId, IndexHit hit) {
+        Collections.Collection parent = collections().get(parentId);
+        String title = parent == null ? "New collection" : "New collection inside “" + parent.name() + "”";
+        askName(title, null, name -> {
+            Collections.Collection c = collections().create(parentId, name);
+            if (c == null) return;
+            if (parent != null) side.expand(COLLECTION + parent.id(), true);
+            if (hit != null) {
+                collections().add(c.id(), hit);
+                notice = "Added to " + c.name();
+                CollectionStore.changed();
+            } else {
+                CollectionStore.changed();
+                show(COLLECTION + c.id(), false);
+            }
+        });
+    }
+
+    private void rename(String id) {
+        Collections.Collection c = collections().get(id);
+        if (c == null) return;
+        askName("Rename “" + c.name() + "”", c.name(), name -> {
+            if (collections().rename(id, name)) CollectionStore.changed();
+        });
+    }
+
+    private void delete(String id) {
+        Collections.Collection c = collections().get(id);
+        if (c == null) return;
+        int items = collections().count(id), inside = collections().all().stream().filter(o -> isInside(o, c)).toList().size();
+        String what = items + (items == 1 ? " item" : " items") + (inside == 0 ? "" : " and " + inside + (inside == 1 ? " collection" : " collections") + " inside");
+        confirm("Delete “" + c.name() + "” (" + what + ")?", () -> {
+            if (collections().delete(id)) CollectionStore.changed();
+        });
+    }
+
+    private static boolean isInside(Collections.Collection o, Collections.Collection c) {
+        for (Collections.Collection p = o.parent(); p != null; p = p.parent()) if (p == c) return true;
+        return false;
+    }
+
+    /** Bitwig's small dialog with a text field: OK passes the name on (a blank one keeps the dialog open). */
+    private void askName(String title, String initial, Consumer<String> done) {
+        eea text = initial == null ? new eea(64) : new eea(initial); // the field's text
+        eeP field = eeP.t3(text);    // a one-line editor on it (6.1.4: ecV.hUR)
+        dXW body = dXW.vKZ();        // a column (6.1.4: dWb.qFI)
+        body.gs(field);
+        dvk dialog = dvk.ibR();      // 6.1.4: dtX.ycx
+        dialog.oWP(title);           // the title (6.1.4: MJ)
+        dialog.FUU((dws) body);      // the content, as a widget: FUU(dXW) is another method (6.1.4: IwV((dve) body))
+        dialog.GKD(true);            // show OK (6.1.4: BDm)
+        dialog.sPF(true);            // show Cancel (6.1.4: jFL)
+        dialog.oUy((dzS) field);     // the field has the focus (6.1.4: Hnt)
+        dialog.Skw.oUy(() -> safely("naming a collection", () -> { // OK (6.1.4: ODA.Hnt)
+            String name = text.cyM();
+            if (name == null || name.isBlank()) return;
+            dialog.ke_();            // close (6.1.4: ke_)
+            done.accept(name);
+        }));
+        dialog.upb((dws) this);      // show it, next to this widget (6.1.4: FzB)
+    }
+
+    /** Bitwig's small dialog asking OK or Cancel. */
+    private void confirm(String title, Runnable action) {
+        dvk dialog = dvk.ibR();
+        dialog.oWP(title);
+        dialog.FUU((dws) dXW.vKZ()); // an empty content
+        dialog.GKD(true);
+        dialog.sPF(true);
+        dialog.Skw.oUy(() -> safely("confirming", () -> {
+            dialog.ke_();
+            action.run();
+        }));
+        dialog.upb((dws) this);
     }
 
     // ---------- Failures ----------

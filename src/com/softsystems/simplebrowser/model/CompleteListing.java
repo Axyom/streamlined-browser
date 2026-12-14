@@ -116,7 +116,8 @@ public final class CompleteListing {
         done.accept(new Result(new ArrayList<>(byKey.values()), asked.size(), List.copyOf(stillCapped)));
     }
 
-    static String key(IndexHit hit) {
+    /** What tells two library items apart: the library's key, or kind, file and name without one. */
+    public static String key(IndexHit hit) {
         if (hit.key() != null && !hit.key().isEmpty()) return hit.key();
         return hit.kind() + '|' + hit.file() + '|' + hit.name();
     }
