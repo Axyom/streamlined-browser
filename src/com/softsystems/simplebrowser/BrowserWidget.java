@@ -14,7 +14,12 @@ import java.util.function.Consumer;
 import bitwig.obf.FD; // runs code on Bitwig's UI thread (6.1.4: Fq)
 import bitwig.obf.dKW; // a mouse press (6.1.4: dJH)
 import bitwig.obf.dKX; // a mouse release (6.1.4: dJI)
+import bitwig.obf.dKM; // a drag entering a drop target (6.1.4: dJx)
+import bitwig.obf.dKN; // a drag leaving a drop target (6.1.4: dJy)
+import bitwig.obf.dKO; // a drag moving over a drop target (6.1.4: dJz)
+import bitwig.obf.dKQ; // a drop (6.1.4: dJB)
 import bitwig.obf.dKe; // a press that can become a drag (6.1.4: dIR)
+import bitwig.obf.dKj; // a drop target (6.1.4: dIW)
 import bitwig.obf.dLb; // a mouse move while pressed (6.1.4: dJM)
 import bitwig.obf.dLc; // a wheel or trackpad scroll (6.1.4: dJN)
 import bitwig.obf.dMg; // a right-click menu (6.1.4: dKW)
@@ -30,6 +35,7 @@ import bitwig.obf.dzS; // what can take the keyboard focus (6.1.4: dyC)
 import bitwig.obf.eeP; // a one-line text editor (6.1.4: ecV)
 import bitwig.obf.eea; // a text editor's buffer (6.1.4: ecg)
 import bitwig.obf.egT; // a theme colour (6.1.4: eeY)
+import bitwig.obf.epR; // what a drag carries, as a drop target sees it (6.1.4: eob)
 import bitwig.obf.epY; // what a drag carries (6.1.4: eoh)
 import bitwig.obf.eqD; // a key (6.1.4: eoO)
 import bitwig.obf.eqG; // a key press (6.1.4: eoR)
@@ -41,6 +47,7 @@ import bml.browser.ContentLocation;
 import bml.browser.IndexHit;
 import bml.browser.Panel;
 import com.bitwig.base.geom.Gvk; // a widget size (6.1.4: tfK)
+import com.bitwig.windowing_system.HCJ; // a drop's result: sxw NOT_ALLOWED, oUy COPY (6.1.4: Wkj)
 import com.bitwig.base.geom.hGj; // an axis (6.1.4: IBe)
 import com.bitwig.graphics.OMF; // a font (6.1.4: Hpk)
 import com.bitwig.graphics.mew; // Bitwig's drawing surface (6.1.4: SYo)
@@ -138,6 +145,12 @@ final class BrowserWidget extends dws implements dsF {
     private String notice = "";                            // said in place of the count, until the next move
     private final List<ContentLocation> places = new ArrayList<>(); // the PLACES section's folders
     private boolean folderCapped;                          // the shown folder had more files than are listed
+    private IndexHit draggedHit;                           // the item the list's drag in progress carries
+    private epY dragContents;                              // and what that drag carries
+    private boolean droppedHere;                           // that drag ended on a collection
+    private String dropCollection;                         // the collection a drag is over, or null
+    private epR dropData;                                  // what that drag carries
+    private final dKj drop = new CollectionDrop();
     private History history;                               // this panel's back and forward, kept in its state
     private List<Group> arranged;                          // unfiltered as the options show it, kept while typing
     private List<Group> arrangedFrom;
@@ -370,6 +383,7 @@ final class BrowserWidget extends dws implements dsF {
         final iK separator = colour("Tree Separator", text.sxw(0.12F));
         final iK groupBar = text.sxw(0.06F);
         final iK selection = colour("Selected Tree Item Background", text.sxw(0.2F));
+        final iK dropTarget = text.sxw(0.32F);                  // a collection a drag is over
 
         private iK colour(String name, iK fallback) {
             try {
@@ -437,6 +451,7 @@ final class BrowserWidget extends dws implements dsF {
                 continue;
             }
             if (r.id().equals(side.selected())) roundRect(g, px(4), y + 1, right - px(8), row - 2, k.selection);
+            if (dropCollection != null && r.id().equals(COLLECTION + dropCollection)) roundRect(g, px(4), y + 1, right - px(8), row - 2, k.dropTarget);
             double arrowX = px(PAD) + px(INDENT) * r.depth();
             if (r.expandable()) arrow(g, arrowX, y, row, r.expanded(), k.dim);
             double labelX = arrowX + px(ARROW);
@@ -650,6 +665,8 @@ final class BrowserWidget extends dws implements dsF {
             super.sxw(press); // the drag source's own handling of the press
             if (pressed) return;
             pressed = true;
+            draggedHit = null; // a drag that never reported its end
+            dragContents = null;
             ju_(); // the list takes the keyboard focus
             notice = "";
             safely("selecting", () -> {
@@ -666,8 +683,24 @@ final class BrowserWidget extends dws implements dsF {
             safely("dragging", () -> {
                 IndexHit hit = list.rows().get(row) instanceof ResultRows.Entry e ? e.hit() : null;
                 if (hit == null) return;
-                if (panel.dragLibraryItems(List.of(hit), contents)) UsageStore.record(hit);
-                else SimpleBrowser.MOD.log("Bitwig refused to drag " + hit.key());
+                if (panel.dragLibraryItems(List.of(hit), contents)) {
+                    draggedHit = hit;
+                    dragContents = contents;
+                    droppedHere = false;
+                } else {
+                    SimpleBrowser.MOD.log("Bitwig refused to drag " + hit.key());
+                }
+            });
+        }
+
+        /** The drag ended: a use, unless it was cancelled or went into a collection. */
+        @Override
+        public void sxw(HCJ result, boolean done, epR contents) {
+            super.sxw(result, done, contents);
+            safely("ending a drag", () -> {
+                if (draggedHit != null && result != null && result != HCJ.sxw && !droppedHere) UsageStore.record(draggedHit);
+                draggedHit = null;
+                dragContents = null;
             });
         }
     }
@@ -1104,6 +1137,111 @@ final class BrowserWidget extends dws implements dsF {
     private boolean exists(String nodeId) {
         if (nodeId != null && nodeId.startsWith(PLACE)) return folderOf(nodeId).isDirectory();
         return nodeId != null && (Category.ofNode(nodeId) != null || collectionOf(nodeId) != null);
+    }
+
+    // ---------- Dropping onto a collection ----------
+
+    /**
+     * Bitwig asks, on each move of a drag over this widget, which target takes it (x and y in the
+     * widget). Over a collection in the sidebar, with something a collection can hold, it is ours.
+     */
+    @Override
+    public dKj PDZ(double x, double y, epR data) {
+        String over = null;
+        try {
+            if (x < split() && droppable(data)) {
+                int row = sideRowAt(y);
+                Collections.Collection c = row < 0 ? null : collectionOf(side.rows().get(row).id());
+                if (c != null) over = c.id();
+            }
+        } catch (Throwable t) {
+            SimpleBrowser.MOD.log("checking a drag failed", t);
+        }
+        if (!java.util.Objects.equals(over, dropCollection)) {
+            dropCollection = over;
+            Gcw();
+        }
+        if (over == null) return super.PDZ(x, y, data);
+        dropData = data;
+        return drop;
+    }
+
+    /** Whether a drag may carry something a collection can hold: the list's own item, or files. */
+    private boolean droppable(epR data) {
+        return data != null && (draggedHit != null || data.sxw(File.class) || data.sxw(java.net.URI.class));
+    }
+
+    /** What a drop gives a collection: the list's own item, else the files Bitwig can use. */
+    private List<IndexHit> dropped(epR data) {
+        if (data == null) return List.of();
+        List<File> files = new ArrayList<>();
+        if (data.sxw(File.class)) for (Object o : data.oUy(File.class)) if (o instanceof File f) files.add(f);
+        if (data.sxw(java.net.URI.class)) {
+            for (Object o : data.oUy(java.net.URI.class)) {
+                try {
+                    if (o instanceof java.net.URI u && "file".equals(u.getScheme())) files.add(new File(u));
+                } catch (IllegalArgumentException notAFile) {
+                    // a URI that names no local file
+                }
+            }
+        }
+        if (draggedHit != null && (data == dragContents || files.isEmpty())) return List.of(draggedHit);
+        List<IndexHit> hits = new ArrayList<>();
+        for (File f : files) {
+            String kind = Folders.kindOf(f.getName());
+            if (kind != null && f.isFile()) hits.add(new IndexHit(f, f.getName(), kind));
+        }
+        return hits;
+    }
+
+    /** The drop target over a collection: it shows as highlighted, and a drop adds what the drag carries. */
+    private final class CollectionDrop implements dKj {
+        @Override
+        public dws tUk() {
+            return BrowserWidget.this;
+        }
+
+        @Override
+        public void sxw(dKM enter) {
+            Gcw();
+        }
+
+        @Override
+        public HCJ sxw(dKO over) {
+            return dropCollection != null ? HCJ.oUy : HCJ.sxw; // copy, or not here
+        }
+
+        @Override
+        public void sxw(dKN exit) {
+            dropCollection = null;
+            Gcw();
+        }
+
+        @Override
+        public HCJ sxw(dKQ event) {
+            String id = dropCollection;
+            dropCollection = null;
+            HCJ[] result = {HCJ.sxw};
+            safely("dropping onto a collection", () -> {
+                Collections.Collection c = collections().get(id);
+                epR data = event.PDZ() != null ? event.PDZ() : dropData;
+                List<IndexHit> hits = dropped(data);
+                if (c == null) return;
+                if (hits.isEmpty()) {
+                    notice = "Nothing a collection can hold";
+                    return;
+                }
+                int added = 0;
+                for (IndexHit hit : hits) if (collections().add(c.id(), hit)) added++;
+                notice = added == 0 ? "Already in " + c.name() : (added == 1 ? "Added to " : "Added " + added + " to ") + c.name();
+                if (hits.size() == 1 && hits.get(0) == draggedHit) droppedHere = true;
+                if (added > 0) CollectionStore.changed();
+                result[0] = HCJ.oUy;
+            });
+            dropData = null;
+            Gcw();
+            return result[0];
+        }
     }
 
     // ---------- Places: Bitwig's content locations and the project's folder ----------

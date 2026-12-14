@@ -134,3 +134,10 @@ Dragging onto our own sidebar needs Bitwig's drop-target API. No published mod u
 - **Disk reads** run on one background thread; results come back through `FD.sxw(Runnable)` (Bitwig's asyncExec). A stale answer is dropped by the `showing` token.
 - **Menu ticks:** Bitwig's own tick rows (`dMg.sxw(String, Runnable, rp2)`) instead of a text ✓, so labels line up. `Tick` is a fixed, non-observable `rp2`: menus are built afresh on each right-click. Whether clicking a tick row closes the menu is not checked.
 - **Known limit:** after a restart, dragging a collection's plug-ins or devices (items without a file) needs Bitwig's library to have listed them in this session (the framework drags them by their library result). Inserting them works.
+
+## 2026-12-14: Dropping onto collections (0.1.0-dev.9)
+
+- **Drop target:** the widget overrides `dws.PDZ(double, double, epR)`. Bitwig's window asks on every drag move, deepest widget first (`dqv`, through `dqA`). Over a collection row, with something a collection can hold, it returns one `dKj` (the same object each time) and highlights the row; elsewhere it returns Bitwig's default. The collection is taken from the x and y that `PDZ` gets (local to the widget: Bitwig asserts `hHo(x, y)` there), not from the drop events' own coordinates, which weren't checked. The over and drop handlers answer `HCJ.oUy` (COPY), or `HCJ.sxw` (NOT_ALLOWED).
+- **What a drop adds:** the list's own drag adds its item, with its plug-in details (the drag's data is the same object, or the drag carries no files). Otherwise every `File` (or file: `URI`) Bitwig can use, as a file item. Bitwig's own browser drags carry its library results (`CH`), which this mod can't turn into items: not accepted.
+- **Use counts now come at the drag's end** (`nkx.sxw(HCJ, boolean, epR)`, which macOS's `CocoaDisplay` calls on the drag source), not its start. A cancelled drag (NOT_ALLOWED) and a drop onto a collection no longer count; a drag into the project does. If a drag never reports its end, the next press forgets it.
+- Not tried in Bitwig: the whole drop path, what Finder drags carry (File or URI), and which result a cancelled drag reports.

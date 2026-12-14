@@ -2,7 +2,7 @@
 
 An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories and places beside a grouped list, built on Patchbay's Framework: Browser.
 
-**Status: stage 1, step 3c (0.1.0-dev.8).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
+**Status: stage 1, step 3c (0.1.0-dev.9).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
 
 - **Sidebar:** CATEGORIES: Instruments, Audio FX, Note FX, Plug-ins, Presets, Samples, Clips.
   - Click a category to see everything in it as open groups: devices by category, plug-ins by vendor, presets, samples and clips by folder.
@@ -19,11 +19,12 @@ An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories
   - Add items by right-clicking one › **Add to collection**, or select an item and press **1–9**. The digits stand for the first nine top-level collections (shown before their names); pressing one again takes the item out. The list shows those digits beside the items in them.
   - In a collection, right-click an item › **Remove from …**.
   - They are saved in `collections.json` in the mod's data folder, which updates keep.
+- **Drop onto a collection:** drag an item from the list onto a collection in the sidebar; the collection lights up, and the drop adds the item. Files dragged from Finder work too, if Bitwig can use them. Items dragged from Bitwig's own browser don't, yet.
 - **Places:** the PLACES section lists Bitwig's content locations (add or remove them in Bitwig's Settings › Locations) and the current project's folder. Click a folder to list its files: its own, then a group for each subfolder's. Click the arrow to see its subfolders. Only files Bitwig can use are listed: audio, clips and MIDI, presets, multisamples, devices and modulators. At most 5000 files per folder; "+" after the count means some were left out. Files insert, drag, preview and go into collections like library items. Right-click a file or a folder: **Show in Finder**.
 - **List options:** right-click the list's title bar or an empty spot (or any item › List options):
   - **Group items:** on, or one flat list.
   - **Keep groups open:** groups can't fold.
-  - **Sort by name** or **Sort by most used:** most used counts what you insert or drag from Simple Browser (Bitwig keeps no counts a mod can read). New uses re-sort the list the next time it is shown. **Forget how often items were used…** clears the counts.
+  - **Sort by name** or **Sort by most used:** most used counts what you insert, or drag into your project, from Simple Browser (Bitwig keeps no counts a mod can read). New uses re-sort the list the next time it is shown. **Forget how often items were used…** clears the counts.
 - **Back and forward:** the ‹ › buttons in the title bar, Cmd+[ and Cmd+], Alt+← and Alt+→ while the list has focus, or a mouse's Back and Forward buttons if Bitwig passes them as keys.
 - **Search:** the field at the top narrows the shown list as you type. Every word must match the name, group, vendor, category or format. While you search, the first match is selected.
 - **Keys:** ↑↓ and Page Up/Down move the selection, Enter inserts it, and Escape clears the search. These work from the search field and from the list. Space plays or stops the preview while the list has focus (click it first).
@@ -33,7 +34,7 @@ An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories
 - The wheel or trackpad scrolls the pane under the pointer.
 - Drag the divider to resize the sidebar. Its width and the last category are remembered.
 
-Coming next: dragging items onto a collection in the sidebar, and adding folders of your own to Places.
+Coming next: adding folders of your own to Places.
 
 - Built against Bitwig 6.1.10 (macOS). It runs on that version only, for now.
 - Needs Framework: Browser 0.4.0-dev.1 or later (which brings Framework: Settings).
