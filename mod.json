@@ -6,7 +6,7 @@
     "area": "Browser",
     "version": "0.1.0-dev.3",
     "author": "Softsystems",
-    "description": "An Ableton-style browser: a sidebar of collections, categories and places beside a grouped list. First test build: lists your plug-ins by vendor. Choose it under Browser view in Settings > Mods",
+    "description": "An Ableton-style browser: a sidebar of categories beside a grouped list, with instant search, keyboard control and sample preview. Choose it under Browser view in Settings > Mods",
     "documentation": "readme"
   },
   "built_against": {
