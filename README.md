@@ -25,3 +25,15 @@ Coming next: collections, places, history (step 3), then list options: grouping 
 
 - Built against Bitwig 6.1.10 (macOS). It runs on that version only, for now.
 - Needs Framework: Browser 0.4.0-dev.1 or later (which brings Framework: Settings).
+
+## Install and update
+
+Builds are published as releases of the private repo `drowld/simple-browser`, and Patchbay Launcher installs them from there.
+
+1. In Patchbay Launcher, add a GitHub token that can read this repo (Settings › GitHub tokens).
+2. Add the source `drowld/simple-browser`.
+3. Install **Browser: Simple Browser** from it.
+
+Each later build shows up as **Update** on My gear after a **Refresh**.
+
+To release a build, bump `version` in `mod.json`, commit, then run `tools/release-mod.sh simple-browser "what changed"` from the workspace.
