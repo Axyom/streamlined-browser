@@ -25,7 +25,7 @@ public final class Search {
 
     public static boolean matches(IndexHit hit, String groupTitle, List<String> words) {
         if (words.isEmpty()) return true;
-        String text = (hit.name() + ' ' + groupTitle + ' ' + hit.vendor() + ' ' + hit.category() + ' ' + hit.format())
+        String text = (Names.display(hit) + ' ' + groupTitle + ' ' + hit.vendor() + ' ' + hit.category() + ' ' + hit.format())
                 .toLowerCase(Locale.ROOT);
         for (String w : words) if (!text.contains(w)) return false;
         return true;

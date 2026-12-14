@@ -46,6 +46,7 @@ import com.softsystems.simplebrowser.model.Group;
 import com.softsystems.simplebrowser.model.Grouping;
 import com.softsystems.simplebrowser.model.History;
 import com.softsystems.simplebrowser.model.ListOptions;
+import com.softsystems.simplebrowser.model.Names;
 import com.softsystems.simplebrowser.model.ResultRows;
 import com.softsystems.simplebrowser.model.Search;
 import com.softsystems.simplebrowser.model.SideTree;
@@ -470,7 +471,7 @@ final class BrowserWidget extends dws implements dsF {
         double detailWidth = detail.isEmpty() ? 0 : k.font.sxw(detail).FUU();
         if (!detail.isEmpty()) g.sxw(right - px(PAD) - detailWidth, k.baseline(y, row), detail, k.faint);
         double nameX = left + px(PAD) + px(ARROW);
-        text(g, k, hit.name(), nameX, y, row, right - px(PAD) - detailWidth - px(12) - nameX, k.text);
+        text(g, k, Names.display(hit), nameX, y, row, right - px(PAD) - detailWidth - px(12) - nameX, k.text);
     }
 
     /** The faint text at a row's right: a plug-in's format. */
@@ -941,6 +942,21 @@ final class BrowserWidget extends dws implements dsF {
         boolean in = collections().toggle(c.id(), hit);
         notice = (in ? "Added to " : "Removed from ") + c.name();
         CollectionStore.changed();
+    }
+
+    /**
+     * Right-click goes to the deepest widget under the pointer that says it has a menu (ja_; Bitwig's
+     * default is no, which sent the click on to Bitwig's own browser panel and its Snapshots menu).
+     */
+    @Override
+    public boolean ja_() {
+        return true;
+    }
+
+    /** No rows from the widgets around this one: Bitwig's browser rows are about its own view, not this one. */
+    @Override
+    public boolean jb_() {
+        return false;
     }
 
     /** Right-click: Bitwig asks for the menu's rows and shows it if there are any. */

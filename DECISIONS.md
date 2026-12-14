@@ -119,3 +119,8 @@ Dragging onto our own sidebar needs Bitwig's drop-target API. No published mod u
 - **History** is per panel, kept in the panel's state, up to 100 nodes. Entries for deleted collections are skipped.
 - **Keys:** Cmd+[ / Cmd+] (Cmd is Bitwig's platform shortcut modifier, `eqJ.KvU`). Alt+← / Alt+→ only while the list has focus, because the search field uses Alt+arrows to move by word. Also the Back and Forward keys. Brackets are awkward on AZERTY keyboards, hence the Alt pair.
 - **Refactor:** `DataFiles` now holds the safe read and write (atomic write, unreadable file moved aside) for both `collections.json` and `usage.json`.
+
+## 2026-12-14: Right-click menus and shown names (0.1.0-dev.7)
+
+- **Bug in dev.5 and dev.6:** right-clicking the browser showed Bitwig's own browser menu (Snapshots, Sort Order, Browser Settings), never ours. Bitwig gives the menu to the deepest widget under the pointer whose `ja_()` says it has a menu, and the default is no. Now `ja_()` returns true and `jb_()` returns false, so the widgets around ours add no rows. Bitwig's browser rows are about its own view. Read from 6.1.10's `dws.Ac`, `epF.FUU` and `dws.Jib`; not yet tried in Bitwig.
+- **Shown names** leave out Bitwig's own file endings (`.bwdevice`, `.bwpreset`, `.bwclip`, `.bwmodulator` and other `.bw…`, `.multisample`); audio files keep theirs. Search and sorting use the shown name. Stored collections keep Bitwig's name unchanged, so inserting works as before.

@@ -26,6 +26,7 @@ public final class ModelTest {
         sideTreeRebuild();
         listOptions();
         history();
+        names();
         System.out.println("TESTS_OK checks=" + checks);
     }
 
@@ -285,6 +286,17 @@ public final class ModelTest {
         eq(4, rows.rows().size(), "without headers: only items");
         eq(-1, rows.headerRow(0), "and no header rows");
         truth(rows.move(1) == 0 && rows.move(1) == 1, "moving still steps through items");
+    }
+
+    static void names() {
+        eq("v1 Clap", Names.display("v1 Clap.bwdevice"), "a device's file ending is left out");
+        eq("Warm Pad", Names.display("Warm Pad.BWPRESET"), "whatever its case");
+        eq("Kick 01.wav", Names.display("Kick 01.wav"), "audio files keep theirs");
+        eq(".bwdevice", Names.display(".bwdevice"), "a name that is only an ending stays");
+        eq("", Names.display((String) null), "no name");
+        IndexHit dev = new IndexHit(new java.io.File("/x/Zap.bwdevice"), "Zap.bwdevice", "devices", "k1", "Bitwig", "Kick", "", "instrument");
+        truth(Search.matches(dev, "Kick", Search.words("zap")), "search matches the shown name");
+        truth(!Search.matches(dev, "Kick", Search.words("bwdevice")), "and not the ending");
     }
 
     static void history() {

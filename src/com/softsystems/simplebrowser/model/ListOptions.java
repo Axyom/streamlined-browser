@@ -38,7 +38,7 @@ public record ListOptions(boolean grouped, boolean alwaysOpen, Sort sort) {
      * most recent, then by name).
      */
     public List<Group> arrange(List<Group> groups, Usage usage, String flatTitle) {
-        Comparator<IndexHit> byName = Comparator.comparing(h -> h.name().toLowerCase(Locale.ROOT));
+        Comparator<IndexHit> byName = Comparator.comparing(h -> Names.display(h).toLowerCase(Locale.ROOT));
         Comparator<IndexHit> order = sort == Sort.MOST_USED && usage != null
                 ? Comparator.<IndexHit>comparingInt(h -> -usage.count(h)).thenComparing(h -> -usage.last(h)).thenComparing(byName)
                 : byName;

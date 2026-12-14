@@ -69,7 +69,7 @@ public final class Grouping {
     }
 
     static final Comparator<IndexHit> BY_NAME =
-            Comparator.comparing(IndexHit::name, String.CASE_INSENSITIVE_ORDER).thenComparing(IndexHit::key);
+            Comparator.comparing((IndexHit h) -> Names.display(h), String.CASE_INSENSITIVE_ORDER).thenComparing(IndexHit::key);
 
     private static List<IndexHit> sorted(List<IndexHit> hits) {
         hits.sort(BY_NAME);
