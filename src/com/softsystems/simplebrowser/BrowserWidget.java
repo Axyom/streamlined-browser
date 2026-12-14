@@ -1,0 +1,760 @@
+package com.softsystems.simplebrowser;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import bitwig.obf.dKW; // a mouse press (6.1.4: dJH)
+import bitwig.obf.dKX; // a mouse release (6.1.4: dJI)
+import bitwig.obf.dKe; // a press that can become a drag (6.1.4: dIR)
+import bitwig.obf.dLb; // a mouse move while pressed (6.1.4: dJM)
+import bitwig.obf.dLc; // a wheel or trackpad scroll (6.1.4: dJN)
+import bitwig.obf.doD; // a widget, as Bitwig types it (6.1.4: dns)
+import bitwig.obf.dsF; // told when the UI scale around a widget changes (6.1.4: drv)
+import bitwig.obf.dtg; // a mouse gesture: press, moves, release (6.1.4: drX)
+import bitwig.obf.dtm; // a scroll handler (6.1.4: dsc)
+import bitwig.obf.dvT; // a window (6.1.4: duG)
+import bitwig.obf.dws; // a widget (6.1.4: dve)
+import bitwig.obf.egT; // a theme colour (6.1.4: eeY)
+import bitwig.obf.epY; // what a drag carries (6.1.4: eoh)
+import bitwig.obf.eqD; // a key (6.1.4: eoO)
+import bitwig.obf.eqG; // a key press (6.1.4: eoR)
+import bitwig.obf.eqI; // the keys, by name (6.1.4: eoU)
+import bitwig.obf.eqJ; // held modifier keys (6.1.4: eoV)
+import bitwig.obf.eqK; // a mouse button (6.1.4: eoW)
+import bitwig.obf.iK; // a colour (6.1.4: iok)
+import bml.browser.IndexHit;
+import bml.browser.Panel;
+import com.bitwig.base.geom.Gvk; // a widget size (6.1.4: tfK)
+import com.bitwig.base.geom.hGj; // an axis (6.1.4: IBe)
+import com.bitwig.graphics.OMF; // a font (6.1.4: Hpk)
+import com.bitwig.graphics.mew; // Bitwig's drawing surface (6.1.4: SYo)
+import com.softsystems.simplebrowser.model.Category;
+import com.softsystems.simplebrowser.model.Group;
+import com.softsystems.simplebrowser.model.Grouping;
+import com.softsystems.simplebrowser.model.ResultRows;
+import com.softsystems.simplebrowser.model.Search;
+import com.softsystems.simplebrowser.model.SideTree;
+
+/**
+ * Simple Browser's widget: the sidebar on the left, the grouped list on the right, a divider
+ * between them that drags. It paints the model (SideTree, ResultRows) and turns clicks into model
+ * changes; the logic lives in the model, which is tested without Bitwig.
+ *
+ * Sidebar: a section header folds its section; a node's arrow expands it; clicking a node shows
+ * it (clicking the shown node again reads the library afresh). List: a group header folds the
+ * group; clicking an item selects it, double-clicking inserts it as Bitwig's browser would, and
+ * dragging it drags it into Bitwig. The wheel scrolls the pane under the pointer.
+ *
+ * Search (BrowserView's field) narrows what the shown node lists, as you type. Keys, while the
+ * list or the search field has the focus: ↑↓ move the selection, Enter inserts it, Escape clears
+ * the search; while the list has it, Space plays or stops the preview. Selecting a sample or clip
+ * previews it.
+ *
+ * Every Bitwig name is macOS 6.1.10's; each import names its 6.1.4 class. Everything Bitwig
+ * calls is guarded: a failure is logged and never reaches Bitwig (Framework: Browser would drop
+ * the view if a callback threw).
+ */
+final class BrowserWidget extends dws implements dsF {
+    // Sizes in layout units; px() makes pixels at the current UI scale.
+    private static final double ROW = 20;
+    private static final double TITLE = 28;
+    private static final double PAD = 8;
+    private static final double INDENT = 12;
+    private static final double ARROW = 14;
+    private static final double SIDE_MIN = 120;
+    private static final double SIDE_DEFAULT = 190;
+    private static final double LIST_MIN = 200;
+    private static final double DIVIDER_GRAB = 4;
+    private static final double RADIUS = 3;
+
+    private static final String SIDE_WIDTH = "sideWidth";
+    private static final String LAST_NODE = "lastNode";
+    private static final String CATEGORIES = "sec:categories";
+
+    private Panel panel;
+    private final SideTree side = new SideTree();
+    private final ResultRows list = new ResultRows();
+    private Map<String, Set<String>> folds; // folded group titles per sidebar node, kept in the panel's state
+    private double sideWidth;   // layout units
+    private double sideScroll;  // pixels
+    private double listScroll;  // pixels
+    private String title = "";
+    private String status = "";
+    private String shownNode;
+    private List<Group> unfiltered = List.of(); // the shown node's groups before the search
+    private boolean loading;
+    private String query = "";
+    private final Set<String> searchFolds = new HashSet<>(); // folds while searching, forgotten when the search changes
+    private Runnable clearSearch = () -> { };
+    private int showing;        // counts show() calls, so a late answer for an earlier click is dropped
+    private long lastPaintFailure;
+
+    private BrowserWidget() {
+    }
+
+    /** The browser widget for one Browser panel (BrowserView puts it under the search field). */
+    static BrowserWidget create(Panel panel) {
+        BrowserWidget widget = new BrowserWidget();
+        widget.panel = panel;
+        widget.H_(); // Bitwig's own initialisation
+        widget.setUp();
+        return widget;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setUp() {
+        folds = (Map<String, Set<String>>) panel.state().computeIfAbsent("folds", k -> new HashMap<String, Set<String>>());
+        sideWidth = Math.max(SIDE_MIN, SimpleBrowser.SETTINGS.getInt(SIDE_WIDTH, (int) SIDE_DEFAULT));
+        side.section(CATEGORIES, "CATEGORIES");
+        for (Category c : Category.values()) side.node(CATEGORIES, c.nodeId(), c.label, true);
+        String last = SimpleBrowser.SETTINGS.get(LAST_NODE, Category.INSTRUMENTS.nodeId());
+        show(Category.ofNode(last) == null ? Category.INSTRUMENTS.nodeId() : last, false);
+    }
+
+    // ---------- Sizes and Bitwig's typed self ----------
+
+    @Override
+    public Gvk mL_() {
+        return Gvk.sxw(); // no minimum
+    }
+
+    @Override
+    public Gvk nj_() {
+        return Gvk.PDZ(); // no maximum: fills the panel
+    }
+
+    @Override
+    public dws oWP() {
+        return this;
+    }
+
+    @Override
+    public doD DDn() {
+        return this;
+    }
+
+    /** The UI scale changed: repaint at the new scale. */
+    @Override
+    public void sxw(dvT window) {
+        Gcw();
+    }
+
+    // ---------- What is shown ----------
+
+    /** Shows a sidebar node in the list; {@code refresh} reads the library afresh. */
+    private void show(String nodeId, boolean refresh) {
+        Category category = Category.ofNode(nodeId);
+        if (category == null) return;
+        String group = Category.groupOfNode(nodeId);
+        side.select(nodeId);
+        SimpleBrowser.SETTINGS.put(LAST_NODE, nodeId);
+        int token = ++showing;
+        if (refresh || LibraryCache.known(category) == null) {
+            title = label(category, group);
+            unfiltered = List.of();
+            loading = true;
+            applyFilter();
+        }
+        LibraryCache.load(panel, category, refresh, items -> {
+            if (token != showing || !panel.live()) return;
+            safely("showing " + nodeId, () -> fill(category, group, nodeId, items));
+        });
+    }
+
+    /** Fills the list (and the category's sidebar children) from the category's items. */
+    private void fill(Category category, String group, String nodeId, List<IndexHit> items) {
+        long started = System.nanoTime();
+        List<Group> groups = Grouping.group(items, category.groupOf);
+        setChildren(category, groups, items.size());
+        List<Group> shown = groups;
+        if (group != null) {
+            Group match = null;
+            for (Group g : groups) if (g.title().equalsIgnoreCase(group)) match = g;
+            List<IndexHit> inGroup = match == null ? List.of() : match.items();
+            String groupTitle = match == null ? group : match.title();
+            shown = category.subgroupOf == null ? Grouping.single(groupTitle, inGroup) : Grouping.group(inGroup, category.subgroupOf);
+            side.expand(category.nodeId(), true);
+        }
+        side.select(nodeId); // a child node exists only once its category's groups are known
+        if (!nodeId.equals(shownNode)) {
+            listScroll = 0;
+            shownNode = nodeId;
+        }
+        unfiltered = shown;
+        loading = false;
+        title = label(category, group);
+        applyFilter();
+        long ms = (System.nanoTime() - started) / 1_000_000;
+        if (ms > 50) SimpleBrowser.MOD.log("grouping " + nodeId + " (" + items.size() + " items) took " + ms + " ms");
+    }
+
+    private void setChildren(Category category, List<Group> groups, int total) {
+        List<SideTree.Child> children = new ArrayList<>(groups.size());
+        for (Group g : groups) children.add(new SideTree.Child(category.childId(g.title()), g.title(), g.items().size()));
+        side.children(category.nodeId(), children);
+        side.count(category.nodeId(), total);
+    }
+
+    /** Expands a category's node, reading its items first if its groups aren't known yet. */
+    private void expand(String nodeId) {
+        Category category = Category.ofNode(nodeId);
+        if (category == null || Category.groupOfNode(nodeId) != null || side.expanded(nodeId)) {
+            side.toggle(nodeId);
+            return;
+        }
+        side.expand(nodeId, true);
+        LibraryCache.load(panel, category, false, items -> {
+            if (!panel.live()) return;
+            safely("listing " + category.label, () -> {
+                setChildren(category, Grouping.group(items, category.groupOf), items.size());
+                clampScroll();
+                Gcw();
+            });
+        });
+    }
+
+    private Set<String> foldsOf(String nodeId) {
+        return folds.computeIfAbsent(nodeId, k -> new HashSet<>());
+    }
+
+    private static String label(Category category, String group) {
+        return group == null ? category.label : category.label + "  ›  " + group;
+    }
+
+    // ---------- Geometry (pixels) ----------
+
+    private double px(double units) {
+        return units * OD1(); // OD1(): the UI scale
+    }
+
+    /** The divider's x: the sidebar's width, kept so the list keeps at least LIST_MIN. */
+    private double split() {
+        return Math.max(px(SIDE_MIN), Math.min(px(sideWidth), vN() - px(LIST_MIN))); // vN(): width
+    }
+
+    private double sideTop() {
+        return px(PAD / 2);
+    }
+
+    private double listTop() {
+        return px(TITLE);
+    }
+
+    private int sideRowAt(double y) {
+        int row = (int) Math.floor((y + sideScroll - sideTop()) / px(ROW));
+        return row >= 0 && row < side.rows().size() ? row : -1;
+    }
+
+    /** The list row at y: the pinned group header where it is drawn, else the row under y; -1 for none. */
+    private int listRowAt(double y) {
+        if (y < listTop()) return -1;
+        double[] pin = pinnedHeader();
+        if (pin != null && y >= pin[1] && y < pin[1] + px(ROW)) return (int) pin[0];
+        int row = (int) Math.floor((y - listTop() + listScroll) / px(ROW));
+        return row >= 0 && row < list.rows().size() ? row : -1;
+    }
+
+    /**
+     * The header pinned at the top of the list while its group scrolls under it: {row, y}, or null
+     * when the top row's own header is in view. The next group's header pushes it up.
+     */
+    private double[] pinnedHeader() {
+        List<ResultRows.Row> rows = list.rows();
+        double row = px(ROW), top = listTop();
+        int first = (int) Math.floor(listScroll / row);
+        if (first < 0 || first >= rows.size()) return null;
+        int group = rows.get(first).group();
+        int headerRow = list.headerRow(group);
+        if (top + headerRow * row - listScroll >= top) return null;
+        double y = top;
+        int next = list.headerRow(group + 1);
+        if (next >= 0) y = Math.min(top, top + next * row - listScroll - row);
+        return new double[] {headerRow, y};
+    }
+
+    private void clampScroll() {
+        double h = COd(); // COd(): height
+        double sideMax = Math.max(0, sideTop() + side.rows().size() * px(ROW) + px(PAD) - h);
+        double listMax = Math.max(0, list.rows().size() * px(ROW) + px(PAD) - (h - listTop()));
+        sideScroll = Math.max(0, Math.min(sideScroll, sideMax));
+        listScroll = Math.max(0, Math.min(listScroll, listMax));
+    }
+
+    // ---------- Painting ----------
+
+    /** Colours and font for one paint, from Bitwig's theme so the view follows it. */
+    private final class Look {
+        final OMF font = kI_().sxw(LCC(), BrowserWidget.this); // the widget's theme font, as a label's
+        final double ascent = font.sxw().sxw();
+        final double descent = font.sxw().PDZ();
+        final iK text = gLb().sxw(BrowserWidget.this);         // the theme's text colour
+        final iK dim = text.sxw(0.55F);
+        final iK faint = text.sxw(0.35F);
+        final iK background = colour("Grey 1", iK.sxw(38, 38, 38));
+        final iK separator = colour("Tree Separator", text.sxw(0.12F));
+        final iK groupBar = text.sxw(0.06F);
+        final iK selection = colour("Selected Tree Item Background", text.sxw(0.2F));
+
+        private iK colour(String name, iK fallback) {
+            try {
+                egT c = jl_().Qm2().sxw(name); // the theme's colour of that name
+                iK resolved = c == null ? null : c.sxw(BrowserWidget.this);
+                return resolved == null ? fallback : resolved;
+            } catch (Throwable t) {
+                return fallback;
+            }
+        }
+
+        double baseline(double top, double height) {
+            return top + (height + ascent - descent) / 2;
+        }
+    }
+
+    @Override
+    public void sxw(mew g) {
+        try {
+            paintAll(g);
+        } catch (Throwable failure) {
+            long now = System.currentTimeMillis();
+            if (now - lastPaintFailure > 10_000) { // once in a while, not on every frame
+                lastPaintFailure = now;
+                SimpleBrowser.MOD.log("drawing the browser failed", failure);
+            }
+        }
+    }
+
+    private void paintAll(mew g) {
+        Look k = new Look();
+        double w = vN(), h = COd(), split = split();
+        g.Dmn(); // save
+        g.sxw(k.font);
+        g.sxw(0, 0, w, h, k.background);
+        g.sxw(split, 0, 1, h, k.separator);
+        clip(g, 0, 0, split, h);
+        paintSide(g, k, split, h);
+        g.Jib();
+        clip(g, split + 1, 0, w - split - 1, h);
+        paintList(g, k, split + 1, w, h);
+        g.Jib();
+        g.Jib(); // restore
+    }
+
+    /** Saves the state and clips to a rectangle; pair with Jib(). */
+    private static void clip(mew g, double x, double y, double w, double h) {
+        g.Dmn();
+        g.Ac(); // a new path
+        g.PDZ(x, y, w, h); // a rectangle
+        g.KvU(); // clip
+    }
+
+    private void paintSide(mew g, Look k, double right, double h) {
+        double row = px(ROW), top = sideTop();
+        List<SideTree.Row> rows = side.rows();
+        int first = Math.max(0, (int) Math.floor((sideScroll - top) / row));
+        for (int i = first; i < rows.size(); i++) {
+            double y = top + i * row - sideScroll;
+            if (y > h) break;
+            SideTree.Row r = rows.get(i);
+            if (r.section()) {
+                arrow(g, px(PAD), y, row, r.expanded(), k.faint);
+                text(g, k, r.label(), px(PAD) + px(ARROW), y, row, right - px(PAD + ARROW + PAD), k.faint);
+                continue;
+            }
+            if (r.id().equals(side.selected())) roundRect(g, px(4), y + 1, right - px(8), row - 2, k.selection);
+            double arrowX = px(PAD) + px(INDENT) * r.depth();
+            if (r.expandable()) arrow(g, arrowX, y, row, r.expanded(), k.dim);
+            double labelX = arrowX + px(ARROW);
+            double countRight = right - px(PAD);
+            double labelMax = countRight - labelX;
+            if (r.count() >= 0) {
+                String count = Integer.toString(r.count());
+                double cw = k.font.sxw(count).FUU();
+                g.sxw(countRight - cw, k.baseline(y, row), count, k.faint);
+                labelMax -= cw + px(6);
+            }
+            text(g, k, r.label(), labelX, y, row, labelMax, k.text);
+        }
+    }
+
+    private void paintList(mew g, Look k, double left, double right, double h) {
+        double row = px(ROW), top = listTop();
+        text(g, k, title, left + px(PAD), 0, top, right - left - px(PAD * 2) - px(80), k.text);
+        if (!loading) {
+            String count = countText();
+            double cw = k.font.sxw(count).FUU();
+            g.sxw(right - px(PAD) - cw, k.baseline(0, top), count, k.faint);
+        }
+        g.sxw(left, top - 1, right - left, 1, k.separator);
+        clip(g, left, top, right - left, h - top);
+        if (!status.isEmpty()) text(g, k, status, left + px(PAD), top + px(PAD), row, right - left - px(PAD * 2), k.dim);
+        List<ResultRows.Row> rows = list.rows();
+        int first = Math.max(0, (int) Math.floor(listScroll / row));
+        for (int i = first; i < rows.size(); i++) {
+            double y = top + i * row - listScroll;
+            if (y > h) break;
+            paintRow(g, k, rows.get(i), i, left, right, y, row);
+        }
+        double[] pin = pinnedHeader();
+        if (pin != null) paintRow(g, k, rows.get((int) pin[0]), (int) pin[0], left, right, pin[1], row);
+        g.Jib();
+    }
+
+    private void paintRow(mew g, Look k, ResultRows.Row r, int index, double left, double right, double y, double row) {
+        if (r instanceof ResultRows.Header header) {
+            g.sxw(left, y, right - left, row, k.background); // opaque, for the pinned copy
+            g.sxw(left, y, right - left, row, k.groupBar);
+            arrow(g, left + px(PAD), y, row, !header.folded(), k.dim);
+            String count = Integer.toString(header.count());
+            double cw = k.font.sxw(count).FUU();
+            g.sxw(right - px(PAD) - cw, k.baseline(y, row), count, k.faint);
+            text(g, k, header.title(), left + px(PAD) + px(ARROW), y, row, right - left - px(PAD * 3 + ARROW) - cw, k.text);
+            return;
+        }
+        IndexHit hit = ((ResultRows.Entry) r).hit();
+        if (index == list.selected()) roundRect(g, left + px(4), y + 1, right - left - px(8), row - 2, k.selection);
+        String detail = detail(hit);
+        double detailWidth = detail.isEmpty() ? 0 : k.font.sxw(detail).FUU();
+        if (!detail.isEmpty()) g.sxw(right - px(PAD) - detailWidth, k.baseline(y, row), detail, k.faint);
+        double nameX = left + px(PAD) + px(ARROW);
+        text(g, k, hit.name(), nameX, y, row, right - px(PAD) - detailWidth - px(12) - nameX, k.text);
+    }
+
+    /** The faint text at a row's right: a plug-in's format. */
+    private static String detail(IndexHit hit) {
+        return hit.format().isEmpty() ? "" : hit.format().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** Draws text left-aligned in a row, cut with an ellipsis to fit {@code max} pixels. */
+    private static void text(mew g, Look k, String s, double x, double top, double height, double max, iK colour) {
+        String fitted = fit(k.font, s, max);
+        if (!fitted.isEmpty()) g.sxw(x, k.baseline(top, height), fitted, colour);
+    }
+
+    private static String fit(OMF font, String s, double max) {
+        if (s == null || s.isEmpty() || max <= 0) return "";
+        if (font.sxw(s).FUU() <= max) return s; // FUU(): the text's advance
+        int lo = 0, hi = s.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (font.sxw(s.substring(0, mid) + "…").FUU() <= max) lo = mid;
+            else hi = mid - 1;
+        }
+        return lo == 0 ? "" : s.substring(0, lo) + "…";
+    }
+
+    /** A small filled triangle: pointing down when open, right when closed. */
+    private void arrow(mew g, double x, double y, double height, boolean open, iK colour) {
+        double s = px(3.5), cx = x + px(4), cy = y + height / 2;
+        g.Ac();
+        if (open) {
+            g.PDZ(cx - s, cy - s / 2); // move to
+            g.sxw(cx + s, cy - s / 2); // line to
+            g.sxw(cx, cy + s * 0.7);
+        } else {
+            g.PDZ(cx - s / 2, cy - s);
+            g.sxw(cx - s / 2, cy + s);
+            g.sxw(cx + s * 0.7, cy);
+        }
+        g.byo(); // close the path
+        g.oUy(colour);
+        g.Nr(); // fill
+    }
+
+    private void roundRect(mew g, double x, double y, double w, double h, iK colour) {
+        g.oUy(colour);
+        g.upb(x, y, w, h, px(RADIUS)); // fill a rounded rectangle
+    }
+
+    // ---------- Mouse ----------
+
+    /**
+     * The gesture a press here would start. Bitwig also asks this on every mouse move (for the
+     * cursor and hints), so it only builds the gesture; the gesture acts on the real press.
+     */
+    @Override
+    public dtg PDZ(eqK button, double x, double y, eqJ mods, int clicks) {
+        if (button != eqK.sxw) return null; // eqK.sxw: the main button
+        try {
+            double split = split();
+            if (Math.abs(x - split) <= px(DIVIDER_GRAB)) return new DividerDrag();
+            if (x < split) {
+                int row = sideRowAt(y);
+                return row < 0 ? null : new Click(() -> sideClick(row, x));
+            }
+            int row = listRowAt(y);
+            if (row < 0) return null;
+            if (list.rows().get(row) instanceof ResultRows.Header) return new Click(() -> {
+                list.toggle(row);
+                clampScroll();
+                Gcw();
+            });
+            return new ItemPress(row, clicks >= 1); // clicks: the clicks before this one (1: a double-click)
+        } catch (Throwable t) {
+            SimpleBrowser.MOD.log("handling a click failed", t);
+            return null;
+        }
+    }
+
+    private void sideClick(int row, double x) {
+        SideTree.Row r = side.rows().get(row);
+        if (r.section()) {
+            side.toggle(r.id());
+        } else {
+            double arrowRight = px(PAD) + px(INDENT) * r.depth() + px(ARROW);
+            if (r.expandable() && x < arrowRight) expand(r.id());
+            else show(r.id(), r.id().equals(side.selected())); // the shown node again: read afresh
+        }
+        clampScroll();
+        Gcw();
+    }
+
+    /** A press that acts once, on the real press. */
+    private final class Click extends dtg {
+        private final Runnable action;
+        private boolean pressed;
+
+        Click(Runnable action) {
+            this.action = action;
+        }
+
+        @Override
+        public void sxw(dKW press) {
+            if (pressed) return;
+            pressed = true;
+            ju_(); // the list takes the keyboard focus
+            safely("a click", action);
+        }
+    }
+
+    /** A press on an item: selects it, a double-click inserts it, and dragging drags it into Bitwig. */
+    private final class ItemPress extends dKe {
+        private final int row;
+        private final boolean second;
+        private boolean pressed;
+
+        ItemPress(int row, boolean second) {
+            this.row = row;
+            this.second = second;
+        }
+
+        @Override
+        public void sxw(dKW press) {
+            super.sxw(press); // the drag source's own handling of the press
+            if (pressed) return;
+            pressed = true;
+            ju_(); // the list takes the keyboard focus
+            safely("selecting", () -> {
+                list.select(row);
+                Gcw();
+                if (second) insertSelected();
+                else previewSelected();
+            });
+        }
+
+        /** The drag starts: it carries the item as Bitwig's browser drags a result. */
+        @Override
+        public void sxw(epY contents) {
+            safely("dragging", () -> {
+                IndexHit hit = list.rows().get(row) instanceof ResultRows.Entry e ? e.hit() : null;
+                if (hit != null && !panel.dragLibraryItems(List.of(hit), contents)) {
+                    SimpleBrowser.MOD.log("Bitwig refused to drag " + hit.key());
+                }
+            });
+        }
+    }
+
+    private void insertSelected() {
+        IndexHit hit = list.selectedHit();
+        if (hit != null && !panel.insert(hit)) SimpleBrowser.MOD.log("Bitwig refused to insert " + hit.key());
+    }
+
+    /** Dragging the divider sets the sidebar's width, kept for next time. */
+    private final class DividerDrag extends dtg {
+        @Override
+        public boolean jC_() {
+            return true; // asks for the moves while pressed
+        }
+
+        @Override
+        public void sxw(dKW press) {
+        }
+
+        @Override
+        public void sxw(dLb move) {
+            safely("resizing the sidebar", () -> {
+                double units = move.dKC() / OD1(); // dKC(): the pointer's x in the widget
+                sideWidth = Math.max(SIDE_MIN, Math.min(units, (vN() - px(LIST_MIN)) / OD1()));
+                Gcw();
+            });
+        }
+
+        @Override
+        public void sxw(dKX release) {
+            SimpleBrowser.SETTINGS.putInt(SIDE_WIDTH, (int) Math.round(sideWidth));
+            super.sxw(release); // Bitwig's own end of the gesture
+        }
+    }
+
+    // ---------- Wheel and trackpad ----------
+
+    @Override
+    public dtm sxw(double x, double y, hGj axis, eqJ mods) {
+        return scroller(x);
+    }
+
+    @Override
+    public dtm PDZ(double x, double y, hGj axis, eqJ mods) {
+        return scroller(x);
+    }
+
+    /** Scrolls the pane under the pointer by the event's exact distance (as Bitwig's smooth scrolling reads it). */
+    private dtm scroller(double x) {
+        boolean inSide = x < split();
+        return new dtm(this) {
+            @Override
+            public void sxw(dLc event) {
+                safely("scrolling", () -> {
+                    if (event.i().sxw()) return; // i(): the axis; sxw(): horizontal. Nothing scrolls sideways.
+                    double distance = event.idn() * OD1(); // idn(): the exact vertical distance
+                    if (inSide) sideScroll += distance;
+                    else listScroll += distance;
+                    clampScroll();
+                    Gcw();
+                });
+            }
+        };
+    }
+
+    // ---------- Search ----------
+
+    /** Narrows the shown node's list to what matches {@code text} (BrowserView's field, as typed). */
+    void search(String text) {
+        String q = text == null ? "" : text.trim();
+        if (q.equals(query)) return;
+        query = q;
+        searchFolds.clear();
+        listScroll = 0;
+        applyFilter();
+    }
+
+    /** What clears the search field (BrowserView's), for Escape in the list. */
+    void onClearSearch(Runnable clear) {
+        clearSearch = clear;
+    }
+
+    /** Shows the shown node's groups as the search narrows them; while searching, the first match is selected. */
+    private void applyFilter() {
+        List<Group> groups = Search.filter(unfiltered, query);
+        list.set(groups, query.isEmpty() || shownNode == null ? foldsOf(shownNode) : searchFolds);
+        if (!query.isEmpty() && list.selected() < 0) list.move(1); // so Enter inserts the best guess
+        status = loading ? "Loading…" : list.itemCount() > 0 ? "" : query.isEmpty() ? "Nothing here" : "No matches for “" + query + "”";
+        clampScroll();
+        Gcw();
+    }
+
+    private String countText() {
+        int shown = list.itemCount(), total = 0;
+        for (Group g : unfiltered) total += g.items().size();
+        Category category = Category.ofNode(shownNode);
+        String all = total + (category != null && LibraryCache.capped(category) ? "+" : ""); // the library stopped there
+        if (!query.isEmpty()) return shown + " of " + all;
+        return all + (total == 1 ? " item" : " items");
+    }
+
+    // ---------- Keys ----------
+
+    /** A key while the list has the focus; what it doesn't use goes up to BrowserView. */
+    @Override
+    public boolean PDZ(eqG event) {
+        try {
+            if (key(event, false)) return true;
+        } catch (Throwable t) {
+            SimpleBrowser.MOD.log("handling a key failed", t);
+        }
+        return super.PDZ(event);
+    }
+
+    /**
+     * Handles a key for the list. {@code fromSearch}: it came up from the search field, which keeps
+     * Space for typing. Only keys without modifiers: Bitwig keeps Cmd+↑ and the like.
+     */
+    boolean key(eqG event, boolean fromSearch) {
+        eqD k = event.FUU(); // the key
+        eqJ mods = event.hHo(); // the held modifiers
+        if (k == null || (mods != null && !mods.equals(eqJ.oUy))) return false; // eqJ.oUy: none
+        if (k.equals(eqI.CKY)) return move(1);    // Down
+        if (k.equals(eqI.bli)) return move(-1);   // Up
+        if (k.equals(eqI.ibR)) return move(10);   // Page Down
+        if (k.equals(eqI.Kha)) return move(-10);  // Page Up
+        if (k.equals(eqI.rWO)) {                  // Enter
+            insertSelected();
+            return list.selectedHit() != null;
+        }
+        if (k.equals(eqI.vK)) {                   // Escape
+            if (query.isEmpty()) return false;
+            clearSearch.run();
+            search("");
+            return true;
+        }
+        if (!fromSearch && k.equals(eqI.zYy)) {   // Space
+            togglePreview();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean move(int delta) {
+        int row = list.move(delta);
+        if (row < 0) return false;
+        reveal(row);
+        previewSelected();
+        Gcw();
+        return true;
+    }
+
+    /** Scrolls so a row is in view, below the pinned header. */
+    private void reveal(int row) {
+        double r = px(ROW), view = COd() - listTop();
+        double top = row * r;
+        if (top - r < listScroll) listScroll = top - r;
+        else if (top + r > listScroll + view) listScroll = top + r - view;
+        clampScroll();
+    }
+
+    // ---------- Preview ----------
+
+    private static final Set<String> PREVIEWABLE = Set.of("samples", "clips", "multisamples");
+
+    private static boolean previewable(IndexHit hit) {
+        return hit != null && hit.file() != null && PREVIEWABLE.contains(hit.kind());
+    }
+
+    /** Previews the selection if it is a sample or a clip; otherwise stops a preview that plays. */
+    private void previewSelected() {
+        IndexHit hit = list.selectedHit();
+        if (previewable(hit)) {
+            if (!panel.preview(hit.file())) SimpleBrowser.MOD.log("Bitwig didn't preview " + hit.file());
+        } else if (panel.previewPlaying()) {
+            panel.stopPreview();
+        }
+    }
+
+    private void togglePreview() {
+        if (panel.previewPlaying()) panel.stopPreview();
+        else previewSelected();
+    }
+
+    // ---------- Failures ----------
+
+    private static void safely(String what, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            SimpleBrowser.MOD.log(what + " failed", t);
+        }
+    }
+}

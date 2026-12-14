@@ -1,0 +1,27 @@
+# Browser: Simple Browser
+
+An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories and places beside a grouped list, built on Patchbay's Framework: Browser.
+
+**Status: stage 1, step 2 (0.1.0-dev.3).** Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
+
+- **Sidebar:** CATEGORIES: Instruments, Audio FX, Note FX, Plug-ins, Presets, Samples, Clips.
+  - Click a category to see everything in it as open groups: devices by category, plug-ins by vendor, presets, samples and clips by folder.
+  - Its arrow lists those groups under it. Click one to see just that group; a vendor's plug-ins are split into Instruments, Audio FX and Note FX.
+  - Click the shown category again to re-read the library.
+  - Click a section header to fold it.
+- **List:**
+  - Click a group header to fold it. The header of the group you're scrolling through stays pinned at the top.
+  - Click an item to select it. Double-click it to insert it, as Bitwig's browser does.
+  - Drag an item into Bitwig.
+- **Search:** the field at the top narrows the shown list as you type. Every word must match the name, group, vendor, category or format. While you search, the first match is selected.
+- **Keys:** ↑↓ and Page Up/Down move the selection, Enter inserts it, and Escape clears the search. These work from the search field and from the list. Space plays or stops the preview while the list has focus (click it first).
+- **Preview:** selecting a sample or clip plays it.
+- **Instruments, Audio FX, Note FX** now list only Bitwig's own devices. Plug-ins are under Plug-ins.
+- **Cut-short lists:** a count shown as "1001+" means the library stopped there and the list may be incomplete. That cause is still being found.
+- The wheel or trackpad scrolls the pane under the pointer.
+- Drag the divider to resize the sidebar. Its width and the last category are remembered.
+
+Coming next: collections, places, history (step 3), then list options: grouping on/off, always open, sort by name or use.
+
+- Built against Bitwig 6.1.10 (macOS). It runs on that version only, for now.
+- Needs Framework: Browser 0.4.0-dev.1 or later (which brings Framework: Settings).

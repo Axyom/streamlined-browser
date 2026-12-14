@@ -1,0 +1,7 @@
+# Nothing proprietary or generated: Bitwig's jars and anything built from them stay out of git.
+*.jar
+*.zip
+*.class
+*.tsv.gz
+.DS_Store
+/dev/

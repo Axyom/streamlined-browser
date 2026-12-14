@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2,
+  "mod": {
+    "id": "simple-browser",
+    "name": "Browser: Simple Browser",
+    "area": "Browser",
+    "version": "0.1.0-dev.3",
+    "author": "Softsystems",
+    "description": "An Ableton-style browser: a sidebar of collections, categories and places beside a grouped list. First test build: lists your plug-ins by vendor. Choose it under Browser view in Settings > Mods",
+    "documentation": "readme"
+  },
+  "built_against": {
+    "bitwig_version": "6.1.10",
+    "platform": "macos",
+    "architecture": "universal"
+  },
+  "resources": {
+    "readme": { "kind": "file", "path": "README.md", "media_type": "text/markdown" }
+  },
+  "requires": [
+    { "id": "browser-framework", "min_version": "0.4.0-dev.1" }
+  ],
+  "registrations": [
+    {
+      "id": "browser",
+      "consumer": "browser-framework",
+      "descriptor": "browser.properties",
+      "jar": "helper.jar"
+    }
+  ]
+}
