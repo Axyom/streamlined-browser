@@ -34,12 +34,15 @@ Coming next (step 3b): dragging items onto a collection, places (your folders), 
 
 ## Install and update
 
-Builds are published as releases of the private repo `drowld/simple-browser`, and Patchbay Launcher installs them from there.
+Builds are published as releases of `drowld/simple-browser`, and Patchbay Launcher installs them from there.
 
-1. In Patchbay Launcher, add a GitHub token that can read this repo (Settings › GitHub tokens).
-2. Add the source `drowld/simple-browser`.
-3. Install **Browser: Simple Browser** from it.
+1. In Patchbay Launcher, add the source `drowld/simple-browser` (group Mods, release ZIPs).
+2. Install **Browser: Simple Browser** from it.
 
 Each later build shows up as **Update** on My gear after a **Refresh**.
 
 To release a build, bump `version` in `mod.json`, commit, then run `tools/release-mod.sh simple-browser "what changed"` from the workspace.
+
+## Licence
+
+MIT: see [LICENSE](LICENSE). Simple Browser is an unofficial mod; it is not made or supported by Bitwig.
