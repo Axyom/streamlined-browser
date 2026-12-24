@@ -11,50 +11,49 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-import bitwig.obf.FD; // runs code on Bitwig's UI thread (6.1.4: Fq)
-import bitwig.obf.dKW; // a mouse press (6.1.4: dJH)
-import bitwig.obf.dKX; // a mouse release (6.1.4: dJI)
-import bitwig.obf.dKM; // a drag entering a drop target (6.1.4: dJx)
-import bitwig.obf.dKN; // a drag leaving a drop target (6.1.4: dJy)
-import bitwig.obf.dKO; // a drag moving over a drop target (6.1.4: dJz)
-import bitwig.obf.dKQ; // a drop (6.1.4: dJB)
-import bitwig.obf.dKe; // a press that can become a drag (6.1.4: dIR)
-import bitwig.obf.dKj; // a drop target (6.1.4: dIW)
-import bitwig.obf.dLw; // a menu row with a tick (6.1.4: dKj)
-import bitwig.obf.dLb; // a mouse move while pressed (6.1.4: dJM)
-import bitwig.obf.dLc; // a wheel or trackpad scroll (6.1.4: dJN)
-import bitwig.obf.dMg; // a right-click menu (6.1.4: dKW)
-import bitwig.obf.dXW; // a box: a row or a column (6.1.4: dWb)
-import bitwig.obf.doD; // a widget, as Bitwig types it (6.1.4: dns)
-import bitwig.obf.dsF; // told when the UI scale around a widget changes (6.1.4: drv)
-import bitwig.obf.dtg; // a mouse gesture: press, moves, release (6.1.4: drX)
-import bitwig.obf.dtm; // a scroll handler (6.1.4: dsc)
-import bitwig.obf.dvT; // a window (6.1.4: duG)
-import bitwig.obf.dvk; // a small dialog with OK and Cancel (6.1.4: dtX)
-import bitwig.obf.dws; // a widget (6.1.4: dve)
-import bitwig.obf.dzS; // what can take the keyboard focus (6.1.4: dyC)
-import bitwig.obf.eeP; // a one-line text editor (6.1.4: ecV)
-import bitwig.obf.eea; // a text editor's buffer (6.1.4: ecg)
-import bitwig.obf.egT; // a theme colour (6.1.4: eeY)
-import bitwig.obf.ekq; // a list's style: its colours (6.1.4: eiy)
-import bitwig.obf.epR; // what a drag carries, as a drop target sees it (6.1.4: eob)
-import bitwig.obf.epY; // what a drag carries (6.1.4: eoh)
-import bitwig.obf.eqD; // a key (6.1.4: eoO)
-import bitwig.obf.eqG; // a key press (6.1.4: eoR)
-import bitwig.obf.eqI; // the keys, by name (6.1.4: eoU)
-import bitwig.obf.eqJ; // held modifier keys (6.1.4: eoV)
-import bitwig.obf.eqK; // a mouse button (6.1.4: eoW)
-import bitwig.obf.iK; // a colour (6.1.4: iok)
+import bitwig.obf.Fx; // runs code on Bitwig's UI thread (6.1.4: Fq)
+import bitwig.obf.dLf; // a mouse press (6.1.4: dJH)
+import bitwig.obf.dLg; // a mouse release (6.1.4: dJI)
+import bitwig.obf.dKU; // a drag entering a drop target (6.1.4: dJx)
+import bitwig.obf.dKV; // a drag leaving a drop target (6.1.4: dJy)
+import bitwig.obf.dKW; // a drag moving over a drop target (6.1.4: dJz)
+import bitwig.obf.dKY; // a drop (6.1.4: dJB)
+import bitwig.obf.dKo; // a press that can become a drag (6.1.4: dIR)
+import bitwig.obf.dKt; // a drop target (6.1.4: dIW)
+import bitwig.obf.dLH; // a menu row with a tick (6.1.4: dKj)
+import bitwig.obf.dLk; // a mouse move while pressed (6.1.4: dJM)
+import bitwig.obf.dLl; // a wheel or trackpad scroll (6.1.4: dJN)
+import bitwig.obf.dMt; // a right-click menu (6.1.4: dKW)
+import bitwig.obf.dXL; // a box: a row or a column (6.1.4: dWb)
+import bitwig.obf.doI; // a widget, as Bitwig types it (6.1.4: dns)
+import bitwig.obf.dsS; // told when the UI scale around a widget changes (6.1.4: drv)
+import bitwig.obf.dtt; // a mouse gesture: press, moves, release (6.1.4: drX)
+import bitwig.obf.dty; // a scroll handler (6.1.4: dsc)
+import bitwig.obf.dwe; // a window (6.1.4: duG)
+import bitwig.obf.dvv; // a small dialog with OK and Cancel (6.1.4: dtX)
+import bitwig.obf.dwF; // a widget (6.1.4: dve)
+import bitwig.obf.dAc; // what can take the keyboard focus (6.1.4: dyC)
+import bitwig.obf.eey; // a one-line text editor (6.1.4: ecV)
+import bitwig.obf.edI; // a text editor's buffer (6.1.4: ecg)
+import bitwig.obf.egG; // a theme colour (6.1.4: eeY)
+import bitwig.obf.ejX; // a list's style: its colours (6.1.4: eiy)
+import bitwig.obf.epD; // what a drag carries, as a drop target sees it (6.1.4: eob)
+import bitwig.obf.epK; // what a drag carries (6.1.4: eoh)
+import bitwig.obf.eqo; // a key (6.1.4: eoO)
+import bitwig.obf.eqr; // a key press (6.1.4: eoR)
+import bitwig.obf.eqt; // the keys, by name (6.1.4: eoU)
+import bitwig.obf.eqv; // held modifier keys (6.1.4: eoV)
+import bitwig.obf.eqw; // a mouse button (6.1.4: eoW)
+import bitwig.obf.SZB; // a colour (6.1.4: iok)
 import bml.browser.ContentLocation;
 import bml.browser.IndexHit;
 import bml.browser.Panel;
-import com.bitwig.base.geom.Gvk; // a widget size (6.1.4: tfK)
-import com.bitwig.windowing_system.HCJ; // a drop's result: sxw NOT_ALLOWED, oUy COPY (6.1.4: Wkj)
-import com.bitwig.base.geom.hGj; // an axis (6.1.4: IBe)
-import com.bitwig.flt.widget.theme.s2o; // the window's theme, with the browser's list style (6.1.4: Hpk)
-import com.bitwig.graphics.OMF; // a font (6.1.4: Hpk)
-import com.bitwig.graphics.aiY; // an icon or image, drawn in the surface's colour (6.1.4: BrJ)
-import com.bitwig.graphics.mew; // Bitwig's drawing surface (6.1.4: SYo)
+import com.bitwig.base.geom.uXa; // a widget size (6.1.4: tfK)
+import com.bitwig.windowing_system.odK; // a drop's result: beI NOT_ALLOWED, sCA COPY (6.1.4: Wkj)
+import com.bitwig.base.geom.Dr3; // an axis (6.1.4: IBe)
+import com.bitwig.graphics.iiG; // a font (6.1.4: Hpk)
+import com.bitwig.graphics.haN; // an icon or image, drawn in the surface's colour (6.1.4: BrJ)
+import com.bitwig.graphics.ijY; // Bitwig's drawing surface (6.1.4: SYo)
 import com.softsystems.simplebrowser.model.Appearance;
 import com.softsystems.simplebrowser.model.Category;
 import com.softsystems.simplebrowser.model.Collections;
@@ -92,14 +91,14 @@ import com.softsystems.simplebrowser.model.SideTree;
  *
  * List options (right-click the title bar or empty space): items in groups or one flat list,
  * groups always open, sorted by name or by use (what was inserted or dragged from here). The ‹ ›
- * buttons, Cmd+[ / Cmd+] (Alt+← / Alt+→ in the list) and the Back / Forward keys go back and
+ * buttons, Ctrl+[ / Ctrl+] (Alt+← / Alt+→ in the list) and the Back / Forward keys go back and
  * forward through the nodes shown.
  *
- * Every Bitwig name is macOS 6.1.10's; each import names its 6.1.4 class. Everything Bitwig
+ * Every Bitwig name is Windows 6.1.7's; each import names its 6.1.4 class. Everything Bitwig
  * calls is guarded: a failure is logged and never reaches Bitwig (Framework: Browser would drop
  * the view if a callback threw).
  */
-final class BrowserWidget extends dws implements dsF {
+final class BrowserWidget extends dwF implements dsS {
     // Sizes in layout units; px() makes pixels at the current UI scale.
     private static final double ROW = 20;
     private static final double TITLE = 28;
@@ -154,13 +153,13 @@ final class BrowserWidget extends dws implements dsF {
     private final List<ContentLocation> places = new ArrayList<>(); // the PLACES section's folders
     private boolean folderCapped;                          // the shown folder had more files than are listed
     private IndexHit draggedHit;                           // the item the list's drag in progress carries
-    private epY dragContents;                              // and what that drag carries
+    private epK dragContents;                              // and what that drag carries
     private boolean droppedHere;                           // that drag ended on a collection
     private String dropCollection;                         // the collection a drag is over, or null
-    private epR dropData;                                  // what that drag carries
+    private epD dropData;                                  // what that drag carries
     private boolean dropInList;                            // that drag is over the shown collection's list
     private int dropGroup = -1;                            // and over this group of it (-1: the list as a whole)
-    private final dKj drop = new CollectionDrop();
+    private final dKt drop = new CollectionDrop();
     private final Map<String, Double> iconWidths = new HashMap<>(); // each icon's width at scale 1; -1: Bitwig has none
     private ContentLocation projectPlace;                  // the PLACES row for the project's folder
     private History history;                               // this panel's back and forward, kept in its state
@@ -169,7 +168,7 @@ final class BrowserWidget extends dws implements dsF {
     private ListOptions arrangedWith;
     private final Runnable collectionsListener = () -> safely("showing the changed collections", this::collectionsChanged);
     private final Runnable appearanceListener = () -> safely("showing the changed icons", () -> {
-        if (panel.live()) Gcw();
+        if (panel.live()) OCx();
     });
     private long lastPaintFailure;
 
@@ -180,7 +179,7 @@ final class BrowserWidget extends dws implements dsF {
     static BrowserWidget create(Panel panel) {
         BrowserWidget widget = new BrowserWidget();
         widget.panel = panel;
-        widget.H_(); // Bitwig's own initialisation
+        widget.I_(); // Bitwig's own initialisation
         widget.setUp();
         return widget;
     }
@@ -207,29 +206,29 @@ final class BrowserWidget extends dws implements dsF {
     // ---------- Sizes and Bitwig's typed self ----------
 
     @Override
-    public Gvk mL_() {
-        return Gvk.sxw(); // no minimum
+    public uXa mM_() {
+        return uXa.beI(); // no minimum
     }
 
     @Override
-    public Gvk nj_() {
-        return Gvk.PDZ(); // no maximum: fills the panel
+    public uXa nk_() {
+        return uXa.Gef(); // no maximum: fills the panel
     }
 
     @Override
-    public dws oWP() {
+    public dwF neH() {
         return this;
     }
 
     @Override
-    public doD DDn() {
+    public doI BZt() {
         return this;
     }
 
     /** The UI scale changed: repaint at the new scale. */
     @Override
-    public void sxw(dvT window) {
-        Gcw();
+    public void beI(dwe window) {
+        OCx();
     }
 
     // ---------- What is shown ----------
@@ -314,7 +313,7 @@ final class BrowserWidget extends dws implements dsF {
             safely("listing " + category.label, () -> {
                 setChildren(category, Grouping.group(items, category.groupOf), items.size());
                 clampScroll();
-                Gcw();
+                OCx();
             });
         });
     }
@@ -330,12 +329,12 @@ final class BrowserWidget extends dws implements dsF {
     // ---------- Geometry (pixels) ----------
 
     private double px(double units) {
-        return units * OD1(); // OD1(): the UI scale
+        return units * Lna(); // Lna(): the UI scale
     }
 
     /** The divider's x: the sidebar's width, kept so the list keeps at least LIST_MIN. */
     private double split() {
-        return Math.max(px(SIDE_MIN), Math.min(px(sideWidth), vN() - px(LIST_MIN))); // vN(): width
+        return Math.max(px(SIDE_MIN), Math.min(px(sideWidth), rtK() - px(LIST_MIN))); // rtK(): width
     }
 
     private double sideTop() {
@@ -379,7 +378,7 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     private void clampScroll() {
-        double h = COd(); // COd(): height
+        double h = cBV(); // cBV(): height
         double sideMax = Math.max(0, sideTop() + side.rows().size() * px(ROW) + px(PAD) - h);
         double listMax = Math.max(0, list.rows().size() * px(ROW) + px(PAD) - (h - listTop()));
         sideScroll = Math.max(0, Math.min(sideScroll, sideMax));
@@ -395,27 +394,27 @@ final class BrowserWidget extends dws implements dsF {
      * colour.
      */
     private final class Look {
-        final OMF font = kI_().sxw(LCC(), BrowserWidget.this); // the widget's theme font, as a label's
-        final double ascent = font.sxw().sxw();
-        final double descent = font.sxw().PDZ();
-        private final ekq style = browserStyle();
-        final iK text = resolve(style == null ? null : style.gou(), "Dark tree text", gLb().sxw(BrowserWidget.this));
-        final iK selectedText = resolve(style == null ? null : style.Skw(), "Dark tree text (selected)", text);
-        final iK background = opaque(resolve(style == null ? null : style.Nr(), "Grey 0", null),
-                themeColour("Grey 0", iK.sxw(15, 15, 15)));
-        final iK selection = resolve(style == null ? null : style.cAX(), "Dark tree background (selected)", text.sxw(0.2F));
-        final iK standby = resolve(style == null ? null : style.o1j(), "Dark tree background (standby selected)", text.sxw(0.12F));
-        final iK dim = text.sxw(0.55F);
-        final iK faint = text.sxw(0.35F);
-        final iK separator = text.sxw(0.1F);
-        final iK groupBar = text.sxw(0.06F);
-        final iK dropTarget = selection.sxw(0.7F);  // a collection a drag is over, in the sidebar
-        final iK dropArea = selection.sxw(0.22F);   // the list, or the group of it, a drag is over
+        final iiG font = kJ_().beI(fxI(), BrowserWidget.this); // the widget's theme font, as a label's
+        final double ascent = font.beI().beI();
+        final double descent = font.beI().Gef();
+        private final ejX style = browserStyle();
+        final SZB text = resolve(style == null ? null : style.LYs(), "Dark tree text", mWG().beI(BrowserWidget.this));
+        final SZB selectedText = resolve(style == null ? null : style.SQL(), "Dark tree text (selected)", text);
+        final SZB background = opaque(resolve(style == null ? null : style.scr(), "Grey 0", null),
+                themeColour("Grey 0", SZB.beI(15, 15, 15)));
+        final SZB selection = resolve(style == null ? null : style.PJ3(), "Dark tree background (selected)", text.beI(0.2F));
+        final SZB standby = resolve(style == null ? null : style.BCC(), "Dark tree background (standby selected)", text.beI(0.12F));
+        final SZB dim = text.beI(0.55F);
+        final SZB faint = text.beI(0.35F);
+        final SZB separator = text.beI(0.1F);
+        final SZB groupBar = text.beI(0.06F);
+        final SZB dropTarget = selection.beI(0.7F);  // a collection a drag is over, in the sidebar
+        final SZB dropArea = selection.beI(0.22F);   // the list, or the group of it, a drag is over
 
         /** The style's colour, else the theme's colour of that name, else the fallback. */
-        private iK resolve(egT styled, String name, iK fallback) {
+        private SZB resolve(egG styled, String name, SZB fallback) {
             try {
-                iK c = styled == null ? null : styled.sxw(BrowserWidget.this);
+                SZB c = styled == null ? null : styled.beI(BrowserWidget.this);
                 if (c != null) return c;
             } catch (Throwable t) {
                 // the theme's own colour below
@@ -424,8 +423,8 @@ final class BrowserWidget extends dws implements dsF {
         }
 
         /** A background must hide what is under it (the pinned header covers rows). */
-        private iK opaque(iK c, iK fallback) {
-            return c != null && c.o1j() >= 250 ? c : fallback; // o1j(): alpha, 0-255
+        private SZB opaque(SZB c, SZB fallback) {
+            return c != null && c.BCC() >= 250 ? c : fallback; // BCC(): alpha, 0-255
         }
 
         double baseline(double top, double height) {
@@ -434,19 +433,19 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     /** The list style Bitwig's theme gives its browser's results, or null. */
-    private ekq browserStyle() {
+    private ejX browserStyle() {
         try {
-            return jl_() instanceof s2o theme ? theme.sxy().VWV() : null; // jl_(): the window's theme
+            return jm_() instanceof com.bitwig.flt.widget.theme.iiG theme ? theme.yX3().byf() : null; // jm_(): the window's theme
         } catch (Throwable t) {
             return null;
         }
     }
 
     /** Bitwig's theme colour of that name ("Panel Red"), or the fallback. */
-    private iK themeColour(String name, iK fallback) {
+    private SZB themeColour(String name, SZB fallback) {
         try {
-            egT c = jl_().Qm2().sxw(name); // the theme's colour of that name
-            iK resolved = c == null ? null : c.sxw(this);
+            egG c = jm_().Q1().beI(name); // the theme's colour of that name
+            SZB resolved = c == null ? null : c.beI(this);
             return resolved == null ? fallback : resolved;
         } catch (Throwable t) {
             return fallback;
@@ -454,7 +453,7 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     @Override
-    public void sxw(mew g) {
+    public void beI(ijY g) {
         try {
             paintAll(g);
         } catch (Throwable failure) {
@@ -466,31 +465,31 @@ final class BrowserWidget extends dws implements dsF {
         }
     }
 
-    private void paintAll(mew g) {
+    private void paintAll(ijY g) {
         Look k = new Look();
-        double w = vN(), h = COd(), split = split();
-        g.Dmn(); // save
-        g.sxw(k.font);
-        g.sxw(0, 0, w, h, k.background);
-        g.sxw(split, 0, 1, h, k.separator);
+        double w = rtK(), h = cBV(), split = split();
+        g.ZRB(); // save
+        g.beI(k.font);
+        g.beI(0, 0, w, h, k.background);
+        g.beI(split, 0, 1, h, k.separator);
         clip(g, 0, 0, split, h);
         paintSide(g, k, split, h);
-        g.Jib();
+        g.jTs();
         clip(g, split + 1, 0, w - split - 1, h);
         paintList(g, k, split + 1, w, h);
-        g.Jib();
-        g.Jib(); // restore
+        g.jTs();
+        g.jTs(); // restore
     }
 
-    /** Saves the state and clips to a rectangle; pair with Jib(). */
-    private static void clip(mew g, double x, double y, double w, double h) {
-        g.Dmn();
-        g.Ac(); // a new path
-        g.PDZ(x, y, w, h); // a rectangle
-        g.KvU(); // clip
+    /** Saves the state and clips to a rectangle; pair with jTs(). */
+    private static void clip(ijY g, double x, double y, double w, double h) {
+        g.ZRB();
+        g.gNZ(); // a new path
+        g.Gef(x, y, w, h); // a rectangle
+        g.Bqk(); // clip
     }
 
-    private void paintSide(mew g, Look k, double right, double h) {
+    private void paintSide(ijY g, Look k, double right, double h) {
         double row = px(ROW), top = sideTop();
         List<SideTree.Row> rows = side.rows();
         int first = Math.max(0, (int) Math.floor((sideScroll - top) / row));
@@ -517,8 +516,8 @@ final class BrowserWidget extends dws implements dsF {
             double labelMax = countRight - labelX;
             if (r.count() >= 0) {
                 String count = Integer.toString(r.count());
-                double cw = k.font.sxw(count).FUU();
-                g.sxw(countRight - cw, k.baseline(y, row), count, k.faint);
+                double cw = k.font.beI(count).BBg();
+                g.beI(countRight - cw, k.baseline(y, row), count, k.faint);
                 labelMax -= cw + px(6);
             }
             text(g, k, r.label(), labelX, y, row, labelMax, selected ? k.selectedText : k.text);
@@ -535,20 +534,20 @@ final class BrowserWidget extends dws implements dsF {
      * A sidebar row's icon: the one the user chose, else its default. A collection shows a square
      * in its colour (Ableton's way) unless it has an icon, which then takes its colour.
      */
-    private void paintSideIcon(mew g, Look k, SideTree.Row r, double x, double y, double row, boolean selected) {
+    private void paintSideIcon(ijY g, Look k, SideTree.Row r, double x, double y, double row, boolean selected) {
         double size = px(ICON), top = y + (row - size) / 2;
         Appearance a = AppearanceStore.get();
         String colourName = a.colour(r.id());
-        iK colour = colourName == null ? null : themeColour(colourName, null);
+        SZB colour = colourName == null ? null : themeColour(colourName, null);
         String chosen = a.icon(r.id());
         if (r.id().startsWith(COLLECTION) && chosen == null) {
             double s = px(SWATCH);
-            g.oUy(colour != null ? colour : k.faint);
-            g.upb(x + (size - s) / 2, top + (size - s) / 2, s, s, px(2)); // fill a rounded rectangle
+            g.sCA(colour != null ? colour : k.faint);
+            g.MgQ(x + (size - s) / 2, top + (size - s) / 2, s, s, px(2)); // fill a rounded rectangle
             return;
         }
         String path = chosen != null ? chosen : defaultIcon(r);
-        if (path != null) icon(g, path, x, top, size, colour != null ? colour : selected ? k.selectedText : k.dim);
+        if (path != null) icon(g, path, x, top, size, colour != null || path.startsWith("browser/") ? colour : k.dim); // no chosen colour: a browser icon's own
     }
 
     /** The icon a row shows when the user chose none (see Appearance.defaultIcon); places and folders here. */
@@ -564,24 +563,29 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     /** Draws one of Bitwig's icons (a path under its icons folder) in a square, in a colour. */
-    private void icon(mew g, String path, double x, double y, double size, iK colour) {
-        aiY image = loadIcon(path, size);
+    private void icon(ijY g, String path, double x, double y, double size, SZB colour) {
+        haN image = loadIcon(path, size);
         if (image == null) return;
-        g.oUy(colour); // Bitwig's icons draw in the surface's colour
-        image.sxw(g, x + (size - image.cyM()) / 2, y + (size - image.FUU()) / 2); // cyM(), FUU(): its width and height
+        double left = x + (size - image.unz()) / 2, top = y + (size - image.BBg()) / 2; // unz(), BBg(): its width and height
+        if (colour == null) {
+            image.Gef(g, left, top); // the icon as Bitwig drew it
+            return;
+        }
+        g.sCA(colour); // a silhouette in the surface's colour
+        image.beI(g, left, top);
     }
 
     /** The icon at the scale that makes it {@code size} pixels wide; Bitwig keeps each scale it loads. */
-    private aiY loadIcon(String path, double size) {
+    private haN loadIcon(String path, double size) {
         try {
             Double natural = iconWidths.get(path);
             if (natural == null) {
-                aiY probe = kI_().sxw(path, 1.0); // kI_(): Bitwig's UI resources
-                natural = probe == null || probe.cyM() <= 0 ? -1.0 : (double) probe.cyM();
+                haN probe = kJ_().beI(path, 1.0); // kJ_(): Bitwig's UI resources
+                natural = probe == null || probe.unz() <= 0 ? -1.0 : (double) probe.unz();
                 iconWidths.put(path, natural);
                 if (natural < 0) SimpleBrowser.MOD.log("Bitwig has no icon " + path);
             }
-            return natural <= 0 ? null : kI_().sxw(path, size / natural);
+            return natural <= 0 ? null : kJ_().beI(path, size / natural);
         } catch (Throwable t) {
             iconWidths.put(path, -1.0);
             SimpleBrowser.MOD.log("loading the icon " + path + " failed", t);
@@ -589,7 +593,7 @@ final class BrowserWidget extends dws implements dsF {
         }
     }
 
-    private void paintList(mew g, Look k, double left, double right, double h) {
+    private void paintList(ijY g, Look k, double left, double right, double h) {
         double row = px(ROW), top = listTop();
         double navX = left + px(PAD);
         chevron(g, navX, 0, px(NAV), top, true, history.canBack() ? k.dim : k.faint);
@@ -598,10 +602,10 @@ final class BrowserWidget extends dws implements dsF {
         text(g, k, title, titleX, 0, top, right - titleX - px(PAD) - px(80), k.text);
         if (!loading) {
             String count = countText();
-            double cw = k.font.sxw(count).FUU();
-            g.sxw(right - px(PAD) - cw, k.baseline(0, top), count, k.faint);
+            double cw = k.font.beI(count).BBg();
+            g.beI(right - px(PAD) - cw, k.baseline(0, top), count, k.faint);
         }
-        g.sxw(left, top - 1, right - left, 1, k.separator);
+        g.beI(left, top - 1, right - left, 1, k.separator);
         clip(g, left, top, right - left, h - top);
         if (!status.isEmpty()) text(g, k, status, left + px(PAD), top + px(PAD), row, right - left - px(PAD * 2), k.dim);
         List<ResultRows.Row> rows = list.rows();
@@ -614,30 +618,30 @@ final class BrowserWidget extends dws implements dsF {
         double[] pin = pinnedHeader();
         if (pin != null) paintRow(g, k, rows.get((int) pin[0]), (int) pin[0], left, right, pin[1], row);
         if (dropInList && dropCollection != null) paintDropArea(g, k, left, right, h);
-        g.Jib();
+        g.jTs();
     }
 
     /** Tints what a drop would add to: the group of the collection under the pointer, or the whole list. */
-    private void paintDropArea(mew g, Look k, double left, double right, double h) {
+    private void paintDropArea(ijY g, Look k, double left, double right, double h) {
         double row = px(ROW), top = listTop();
         if (dropGroup < 0 || list.headerRow(dropGroup) < 0) {
-            g.sxw(left, top, right - left, h - top, k.dropArea);
+            g.beI(left, top, right - left, h - top, k.dropArea);
             return;
         }
         int from = list.headerRow(dropGroup), next = list.headerRow(dropGroup + 1);
         int to = next >= 0 ? next : list.rows().size();
         double y0 = Math.max(top, top + from * row - listScroll), y1 = Math.min(h, top + to * row - listScroll);
-        if (y1 > y0) g.sxw(left, y0, right - left, y1 - y0, k.dropArea);
+        if (y1 > y0) g.beI(left, y0, right - left, y1 - y0, k.dropArea);
     }
 
-    private void paintRow(mew g, Look k, ResultRows.Row r, int index, double left, double right, double y, double row) {
+    private void paintRow(ijY g, Look k, ResultRows.Row r, int index, double left, double right, double y, double row) {
         if (r instanceof ResultRows.Header header) {
-            g.sxw(left, y, right - left, row, k.background); // opaque, for the pinned copy
-            g.sxw(left, y, right - left, row, k.groupBar);
+            g.beI(left, y, right - left, row, k.background); // opaque, for the pinned copy
+            g.beI(left, y, right - left, row, k.groupBar);
             arrow(g, left + px(PAD), y, row, !header.folded(), k.dim);
             String count = Integer.toString(header.count());
-            double cw = k.font.sxw(count).FUU();
-            g.sxw(right - px(PAD) - cw, k.baseline(y, row), count, k.faint);
+            double cw = k.font.beI(count).BBg();
+            g.beI(right - px(PAD) - cw, k.baseline(y, row), count, k.faint);
             text(g, k, header.title(), left + px(PAD) + px(ARROW), y, row, right - left - px(PAD * 3 + ARROW) - cw, k.text);
             return;
         }
@@ -646,8 +650,8 @@ final class BrowserWidget extends dws implements dsF {
         if (selected) roundRect(g, left + px(4), y + 1, right - left - px(8), row - 2, k.selection);
         String marks = slotMarks.getOrDefault(CompleteListing.key(hit), "");
         String detail = marks.isEmpty() ? detail(hit) : detail(hit).isEmpty() ? marks : marks + "    " + detail(hit);
-        double detailWidth = detail.isEmpty() ? 0 : k.font.sxw(detail).FUU();
-        if (!detail.isEmpty()) g.sxw(right - px(PAD) - detailWidth, k.baseline(y, row), detail, k.faint);
+        double detailWidth = detail.isEmpty() ? 0 : k.font.beI(detail).BBg();
+        if (!detail.isEmpty()) g.beI(right - px(PAD) - detailWidth, k.baseline(y, row), detail, k.faint);
         double nameX = left + px(PAD) + px(ARROW);
         text(g, k, Names.display(hit), nameX, y, row, right - px(PAD) - detailWidth - px(12) - nameX, selected ? k.selectedText : k.text);
     }
@@ -658,62 +662,62 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     /** Draws text left-aligned in a row, cut with an ellipsis to fit {@code max} pixels. */
-    private static void text(mew g, Look k, String s, double x, double top, double height, double max, iK colour) {
+    private static void text(ijY g, Look k, String s, double x, double top, double height, double max, SZB colour) {
         String fitted = fit(k.font, s, max);
-        if (!fitted.isEmpty()) g.sxw(x, k.baseline(top, height), fitted, colour);
+        if (!fitted.isEmpty()) g.beI(x, k.baseline(top, height), fitted, colour);
     }
 
-    private static String fit(OMF font, String s, double max) {
+    private static String fit(iiG font, String s, double max) {
         if (s == null || s.isEmpty() || max <= 0) return "";
-        if (font.sxw(s).FUU() <= max) return s; // FUU(): the text's advance
+        if (font.beI(s).BBg() <= max) return s; // BBg(): the text's advance
         int lo = 0, hi = s.length();
         while (lo < hi) {
             int mid = (lo + hi + 1) / 2;
-            if (font.sxw(s.substring(0, mid) + "…").FUU() <= max) lo = mid;
+            if (font.beI(s.substring(0, mid) + "…").BBg() <= max) lo = mid;
             else hi = mid - 1;
         }
         return lo == 0 ? "" : s.substring(0, lo) + "…";
     }
 
     /** A small filled triangle: pointing down when open, right when closed. */
-    private void arrow(mew g, double x, double y, double height, boolean open, iK colour) {
+    private void arrow(ijY g, double x, double y, double height, boolean open, SZB colour) {
         double s = px(3.5), cx = x + px(4), cy = y + height / 2;
-        g.Ac();
+        g.gNZ();
         if (open) {
-            g.PDZ(cx - s, cy - s / 2); // move to
-            g.sxw(cx + s, cy - s / 2); // line to
-            g.sxw(cx, cy + s * 0.7);
+            g.Gef(cx - s, cy - s / 2); // move to
+            g.beI(cx + s, cy - s / 2); // line to
+            g.beI(cx, cy + s * 0.7);
         } else {
-            g.PDZ(cx - s / 2, cy - s);
-            g.sxw(cx - s / 2, cy + s);
-            g.sxw(cx + s * 0.7, cy);
+            g.Gef(cx - s / 2, cy - s);
+            g.beI(cx - s / 2, cy + s);
+            g.beI(cx + s * 0.7, cy);
         }
-        g.byo(); // close the path
-        g.oUy(colour);
-        g.Nr(); // fill
+        g.ymo(); // close the path
+        g.sCA(colour);
+        g.scr(); // fill
     }
 
     /** A ‹ or › button: a small triangle centred in its box. */
-    private void chevron(mew g, double x, double y, double w, double h, boolean left, iK colour) {
+    private void chevron(ijY g, double x, double y, double w, double h, boolean left, SZB colour) {
         double s = px(3.5), cx = x + w / 2, cy = y + h / 2;
-        g.Ac();
+        g.gNZ();
         if (left) {
-            g.PDZ(cx + s / 2, cy - s);
-            g.sxw(cx + s / 2, cy + s);
-            g.sxw(cx - s * 0.7, cy);
+            g.Gef(cx + s / 2, cy - s);
+            g.beI(cx + s / 2, cy + s);
+            g.beI(cx - s * 0.7, cy);
         } else {
-            g.PDZ(cx - s / 2, cy - s);
-            g.sxw(cx - s / 2, cy + s);
-            g.sxw(cx + s * 0.7, cy);
+            g.Gef(cx - s / 2, cy - s);
+            g.beI(cx - s / 2, cy + s);
+            g.beI(cx + s * 0.7, cy);
         }
-        g.byo();
-        g.oUy(colour);
-        g.Nr();
+        g.ymo();
+        g.sCA(colour);
+        g.scr();
     }
 
-    private void roundRect(mew g, double x, double y, double w, double h, iK colour) {
-        g.oUy(colour);
-        g.upb(x, y, w, h, px(RADIUS)); // fill a rounded rectangle
+    private void roundRect(ijY g, double x, double y, double w, double h, SZB colour) {
+        g.sCA(colour);
+        g.MgQ(x, y, w, h, px(RADIUS)); // fill a rounded rectangle
     }
 
     // ---------- Mouse ----------
@@ -723,8 +727,8 @@ final class BrowserWidget extends dws implements dsF {
      * cursor and hints), so it only builds the gesture; the gesture acts on the real press.
      */
     @Override
-    public dtg PDZ(eqK button, double x, double y, eqJ mods, int clicks) {
-        if (button != eqK.sxw) return null; // eqK.sxw: the main button
+    public dtt Gef(eqw button, double x, double y, eqv mods, int clicks) {
+        if (button != eqw.beI) return null; // eqw.beI: the main button
         try {
             double split = split();
             if (Math.abs(x - split) <= px(DIVIDER_GRAB)) return new DividerDrag();
@@ -743,7 +747,7 @@ final class BrowserWidget extends dws implements dsF {
             if (list.rows().get(row) instanceof ResultRows.Header) return options.alwaysOpen() ? null : new Click(() -> {
                 list.toggle(row);
                 clampScroll();
-                Gcw();
+                OCx();
             });
             return new ItemPress(row, clicks >= 1); // clicks: the clicks before this one (1: a double-click)
         } catch (Throwable t) {
@@ -765,11 +769,11 @@ final class BrowserWidget extends dws implements dsF {
             else go(r.id());
         }
         clampScroll();
-        Gcw();
+        OCx();
     }
 
     /** A press that acts once, on the real press. */
-    private final class Click extends dtg {
+    private final class Click extends dtt {
         private final Runnable action;
         private boolean pressed;
 
@@ -778,16 +782,16 @@ final class BrowserWidget extends dws implements dsF {
         }
 
         @Override
-        public void sxw(dKW press) {
+        public void beI(dLf press) {
             if (pressed) return;
             pressed = true;
-            ju_(); // the list takes the keyboard focus
+            jv_(); // the list takes the keyboard focus
             safely("a click", action);
         }
     }
 
     /** A press on an item: selects it, a double-click inserts it, and dragging drags it into Bitwig. */
-    private final class ItemPress extends dKe {
+    private final class ItemPress extends dKo {
         private final int row;
         private final boolean second;
         private boolean pressed;
@@ -798,17 +802,17 @@ final class BrowserWidget extends dws implements dsF {
         }
 
         @Override
-        public void sxw(dKW press) {
-            super.sxw(press); // the drag source's own handling of the press
+        public void beI(dLf press) {
+            super.beI(press); // the drag source's own handling of the press
             if (pressed) return;
             pressed = true;
             draggedHit = null; // a drag that never reported its end
             dragContents = null;
-            ju_(); // the list takes the keyboard focus
+            jv_(); // the list takes the keyboard focus
             notice = "";
             safely("selecting", () -> {
                 list.select(row);
-                Gcw();
+                OCx();
                 if (second) insertSelected();
                 else previewSelected();
             });
@@ -816,7 +820,7 @@ final class BrowserWidget extends dws implements dsF {
 
         /** The drag starts: it carries the item as Bitwig's browser drags a result. */
         @Override
-        public void sxw(epY contents) {
+        public void beI(epK contents) {
             safely("dragging", () -> {
                 IndexHit hit = list.rows().get(row) instanceof ResultRows.Entry e ? e.hit() : null;
                 if (hit == null) return;
@@ -832,10 +836,10 @@ final class BrowserWidget extends dws implements dsF {
 
         /** The drag ended: a use, unless it was cancelled or went into a collection. */
         @Override
-        public void sxw(HCJ result, boolean done, epR contents) {
-            super.sxw(result, done, contents);
+        public void beI(odK result, boolean done, epD contents) {
+            super.beI(result, done, contents);
             safely("ending a drag", () -> {
-                if (draggedHit != null && result != null && result != HCJ.sxw && !droppedHere) UsageStore.record(draggedHit);
+                if (draggedHit != null && result != null && result != odK.beI && !droppedHere) UsageStore.record(draggedHit);
                 draggedHit = null;
                 dragContents = null;
             });
@@ -850,57 +854,57 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     /** Dragging the divider sets the sidebar's width, kept for next time. */
-    private final class DividerDrag extends dtg {
+    private final class DividerDrag extends dtt {
         @Override
-        public boolean jC_() {
+        public boolean jD_() {
             return true; // asks for the moves while pressed
         }
 
         @Override
-        public void sxw(dKW press) {
+        public void beI(dLf press) {
         }
 
         @Override
-        public void sxw(dLb move) {
+        public void beI(dLk move) {
             safely("resizing the sidebar", () -> {
-                double units = move.dKC() / OD1(); // dKC(): the pointer's x in the widget
-                sideWidth = Math.max(SIDE_MIN, Math.min(units, (vN() - px(LIST_MIN)) / OD1()));
-                Gcw();
+                double units = move.wLf() / Lna(); // wLf(): the pointer's x in the widget
+                sideWidth = Math.max(SIDE_MIN, Math.min(units, (rtK() - px(LIST_MIN)) / Lna()));
+                OCx();
             });
         }
 
         @Override
-        public void sxw(dKX release) {
+        public void beI(dLg release) {
             SimpleBrowser.SETTINGS.putInt(SIDE_WIDTH, (int) Math.round(sideWidth));
-            super.sxw(release); // Bitwig's own end of the gesture
+            super.beI(release); // Bitwig's own end of the gesture
         }
     }
 
     // ---------- Wheel and trackpad ----------
 
     @Override
-    public dtm sxw(double x, double y, hGj axis, eqJ mods) {
+    public dty beI(double x, double y, Dr3 axis, eqv mods) {
         return scroller(x);
     }
 
     @Override
-    public dtm PDZ(double x, double y, hGj axis, eqJ mods) {
+    public dty Gef(double x, double y, Dr3 axis, eqv mods) {
         return scroller(x);
     }
 
     /** Scrolls the pane under the pointer by the event's exact distance (as Bitwig's smooth scrolling reads it). */
-    private dtm scroller(double x) {
+    private dty scroller(double x) {
         boolean inSide = x < split();
-        return new dtm(this) {
+        return new dty(this) {
             @Override
-            public void sxw(dLc event) {
+            public void beI(dLl event) {
                 safely("scrolling", () -> {
-                    if (event.i().sxw()) return; // i(): the axis; sxw(): horizontal. Nothing scrolls sideways.
-                    double distance = event.idn() * OD1(); // idn(): the exact vertical distance
+                    if (event.iFu().beI()) return; // i(): the axis; beI(): horizontal. Nothing scrolls sideways.
+                    double distance = event.kwH() * Lna(); // kwH(): the exact vertical distance
                     if (inSide) sideScroll += distance;
                     else listScroll += distance;
                     clampScroll();
-                    Gcw();
+                    OCx();
                 });
             }
         };
@@ -931,7 +935,7 @@ final class BrowserWidget extends dws implements dsF {
         if (!query.isEmpty() && list.selected() < 0) list.move(1); // so Enter inserts the best guess
         status = loading ? "Loading…" : list.itemCount() > 0 ? "" : query.isEmpty() ? "Nothing here" : "No matches for “" + query + "”";
         clampScroll();
-        Gcw();
+        OCx();
     }
 
     private String countText() {
@@ -949,46 +953,46 @@ final class BrowserWidget extends dws implements dsF {
 
     /** A key while the list has the focus; what it doesn't use goes up to BrowserView. */
     @Override
-    public boolean PDZ(eqG event) {
+    public boolean Gef(eqr event) {
         try {
             if (key(event, false)) return true;
         } catch (Throwable t) {
             SimpleBrowser.MOD.log("handling a key failed", t);
         }
-        return super.PDZ(event);
+        return super.Gef(event);
     }
 
     /**
      * Handles a key for the list. {@code fromSearch}: it came up from the search field, which keeps
-     * Space for typing. Only keys without modifiers: Bitwig keeps Cmd+↑ and the like.
+     * Space for typing. Only keys without modifiers: Bitwig keeps Ctrl+↑ and the like.
      */
-    boolean key(eqG event, boolean fromSearch) {
-        eqD k = event.FUU(); // the key
-        eqJ mods = event.hHo(); // the held modifiers
+    boolean key(eqr event, boolean fromSearch) {
+        eqo k = event.BBg(); // the key
+        eqv mods = event.Heb(); // the held modifiers
         if (k == null) return false;
-        if (k.equals(eqI.kyO)) return back();     // the Back key
-        if (k.equals(eqI.ANt)) return forward();  // the Forward key
-        if (mods != null && mods.equals(eqJ.KvU)) { // Cmd alone
-            if (k.equals(eqI.kl)) return back();     // Cmd+[
-            if (k.equals(eqI.sxy)) return forward(); // Cmd+]
-            if (k.equals(eqI.cyM)) return panel.focusSearch(); // Cmd+F: the search field
+        if (k.equals(eqt.zFd)) return back();     // the Back key
+        if (k.equals(eqt.zjL)) return forward();  // the Forward key
+        if (mods != null && mods.equals(eqv.Bqk)) { // Ctrl alone
+            if (k.equals(eqt.TaR)) return back();     // Ctrl+[
+            if (k.equals(eqt.yX3)) return forward(); // Ctrl+]
+            if (k.equals(eqt.unz)) return panel.focusSearch(); // Ctrl+F: the search field
             return false;
         }
-        if (!fromSearch && mods != null && mods.equals(eqJ.t3)) { // Alt alone (the search field moves by words with it)
-            if (k.equals(eqI.MsL)) return back();    // Alt+Left
-            if (k.equals(eqI.XUJ)) return forward(); // Alt+Right
+        if (!fromSearch && mods != null && mods.equals(eqv.Anf)) { // Alt alone (the search field moves by words with it)
+            if (k.equals(eqt.Ktd)) return back();    // Alt+Left
+            if (k.equals(eqt.zVC)) return forward(); // Alt+Right
             return false;
         }
-        if (mods != null && !mods.equals(eqJ.oUy)) return false; // eqJ.oUy: none; Bitwig keeps the rest
-        if (k.equals(eqI.CKY)) return move(1);    // Down
-        if (k.equals(eqI.bli)) return move(-1);   // Up
-        if (k.equals(eqI.ibR)) return move(10);   // Page Down
-        if (k.equals(eqI.Kha)) return move(-10);  // Page Up
-        if (k.equals(eqI.rWO)) {                  // Enter
+        if (mods != null && !mods.equals(eqv.sCA)) return false; // eqv.sCA: none; Bitwig keeps the rest
+        if (k.equals(eqt.vYz)) return move(1);    // Down
+        if (k.equals(eqt.EQo)) return move(-1);   // Up
+        if (k.equals(eqt.qzt)) return move(10);   // Page Down
+        if (k.equals(eqt.ERa)) return move(-10);  // Page Up
+        if (k.equals(eqt.jOe)) {                  // Enter
             insertSelected();
             return list.selectedHit() != null;
         }
-        if (k.equals(eqI.vK)) {                   // Escape
+        if (k.equals(eqt.u2C)) {                   // Escape
             if (query.isEmpty()) return false;
             clearSearch.run();
             search("");
@@ -996,7 +1000,7 @@ final class BrowserWidget extends dws implements dsF {
         }
         int slot = fromSearch ? 0 : slotKey(k);  // 1–9 (typed into the search field there)
         if (slot > 0) return toggleSlot(slot);
-        if (!fromSearch && k.equals(eqI.zYy)) {   // Space
+        if (!fromSearch && k.equals(eqt.Hsd)) {   // Space
             togglePreview();
             return true;
         }
@@ -1009,13 +1013,13 @@ final class BrowserWidget extends dws implements dsF {
         if (row < 0) return false;
         reveal(row);
         previewSelected();
-        Gcw();
+        OCx();
         return true;
     }
 
     /** Scrolls so a row is in view, below the pinned header. */
     private void reveal(int row) {
-        double r = px(ROW), view = COd() - listTop();
+        double r = px(ROW), view = cBV() - listTop();
         double top = row * r;
         if (top - r < listScroll) listScroll = top - r;
         else if (top + r > listScroll + view) listScroll = top + r - view;
@@ -1112,12 +1116,12 @@ final class BrowserWidget extends dws implements dsF {
             notice = keep;
         }
         clampScroll();
-        Gcw();
+        OCx();
     }
 
     /** The slot a number key stands for: 1–9, or 0 for any other key. */
-    private static int slotKey(eqD k) {
-        eqD[] digits = {eqI.idn, eqI.nQn, eqI.G3A, eqI.KoX, eqI.KBl, eqI.i3E, eqI.QOQ, eqI.gs, eqI.oWP}; // the keys 1–9
+    private static int slotKey(eqo k) {
+        eqo[] digits = {eqt.kwH, eqt.Hqm, eqt.y3f, eqt.JTf, eqt.nhI, eqt.XUO, eqt.fmw, eqt.IvP, eqt.neH}; // the keys 1–9
         for (int i = 0; i < digits.length; i++) if (k.equals(digits[i])) return i + 1;
         return 0;
     }
@@ -1129,7 +1133,7 @@ final class BrowserWidget extends dws implements dsF {
         List<Collections.Collection> slots = collections().slots();
         if (slot > slots.size()) {
             notice = "No collection " + slot + " yet";
-            Gcw();
+            OCx();
             return true;
         }
         toggle(slots.get(slot - 1), hit);
@@ -1143,77 +1147,77 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     /**
-     * Right-click goes to the deepest widget under the pointer that says it has a menu (ja_; Bitwig's
+     * Right-click goes to the deepest widget under the pointer that says it has a menu (jb_; Bitwig's
      * default is no, which sent the click on to Bitwig's own browser panel and its Snapshots menu).
      */
     @Override
-    public boolean ja_() {
+    public boolean jb_() {
         return true;
     }
 
     /** No rows from the widgets around this one: Bitwig's browser rows are about its own view, not this one. */
     @Override
-    public boolean jb_() {
+    public boolean jc_() {
         return false;
     }
 
     /** Right-click: Bitwig asks for the menu's rows and shows it if there are any. */
     @Override
-    public void sxw(dMg menu, double x, double y, eqJ mods) {
+    public void beI(dMt menu, double x, double y, eqv mods) {
         safely("filling the menu", () -> {
             if (x < split()) sideMenu(menu, sideRowAt(y));
             else listMenu(menu, listRowAt(y));
         });
     }
 
-    private void sideMenu(dMg menu, int row) {
+    private void sideMenu(dMt menu, int row) {
         SideTree.Row r = row < 0 ? null : side.rows().get(row);
         Collections.Collection c = r == null ? null : collectionOf(r.id());
         if (c != null) {
             String id = c.id();
-            menu.sxw("New collection inside “" + c.name() + "”…", () -> newCollection(id, null));
-            menu.sxw("Rename…", () -> rename(id));
-            menu.xIQ(); // a separator
-            colourMenu(menu.oUy("Colour"), r.id());
-            iconMenu(menu.oUy("Icon"), r.id());
-            menu.xIQ();
-            menu.sxw("Delete “" + c.name() + "”…", () -> delete(id));
+            menu.beI("New collection inside “" + c.name() + "”…", () -> newCollection(id, null));
+            menu.beI("Rename…", () -> rename(id));
+            menu.fpX(); // a separator
+            colourMenu(menu.sCA("Colour"), r.id());
+            iconMenu(menu.sCA("Icon"), r.id());
+            menu.fpX();
+            menu.beI("Delete “" + c.name() + "”…", () -> delete(id));
         } else if (r == null || r.id().equals(COLLECTIONS) || r.id().equals(NEW_COLLECTION)) {
-            menu.sxw("New collection…", () -> newCollection(null, null));
+            menu.beI("New collection…", () -> newCollection(null, null));
         } else if (r.id().startsWith(PLACE)) {
             File folder = folderOf(r.id());
-            menu.sxw("Show in Finder", () -> panel.revealInFileManager(folder));
-            menu.xIQ();
-            iconMenu(menu.oUy("Icon"), r.id());
+            menu.beI("Show in Explorer", () -> panel.revealInFileManager(folder));
+            menu.fpX();
+            iconMenu(menu.sCA("Icon"), r.id());
         } else if (hasIcon(r.id())) { // a category
-            iconMenu(menu.oUy("Icon"), r.id());
+            iconMenu(menu.sCA("Icon"), r.id());
         }
     }
 
     /** The Icon sub-menu: Default, then Bitwig's browser icons in groups, each row showing its icon. */
-    private void iconMenu(dMg menu, String nodeId) {
+    private void iconMenu(dMt menu, String nodeId) {
         String chosen = AppearanceStore.get().icon(nodeId);
-        menu.sxw("Default", () -> setIcon(nodeId, null), new Tick(chosen == null));
-        menu.xIQ();
+        menu.beI("Default", () -> setIcon(nodeId, null), new Tick(chosen == null));
+        menu.fpX();
         for (String group : Appearance.ICON_GROUPS) {
             String first = null;
             for (Appearance.Icon i : Appearance.ICONS) if (first == null && i.group().equals(group)) first = i.path();
-            dMg sub = menu.sxw(group, first); // a sub-menu with an icon
+            dMt sub = menu.beI(group, first); // a sub-menu with an icon
             for (Appearance.Icon i : Appearance.ICONS) {
                 if (!i.group().equals(group)) continue;
-                dLw row = sub.sxw(i.label(), () -> setIcon(nodeId, i.path()), new Tick(i.path().equals(chosen)));
-                row.Cwy(i.path()); // the row's icon, a path under Bitwig's icons folder
+                dLH row = sub.beI(i.label(), () -> setIcon(nodeId, i.path()), new Tick(i.path().equals(chosen)));
+                row.wGt(i.path()); // the row's icon, a path under Bitwig's icons folder
             }
         }
     }
 
     /** The Colour sub-menu: None, then Bitwig's panel colours (a theme may change them). */
-    private void colourMenu(dMg menu, String nodeId) {
+    private void colourMenu(dMt menu, String nodeId) {
         String chosen = AppearanceStore.get().colour(nodeId);
-        menu.sxw("None", () -> setColour(nodeId, null), new Tick(chosen == null));
-        menu.xIQ();
+        menu.beI("None", () -> setColour(nodeId, null), new Tick(chosen == null));
+        menu.fpX();
         for (Appearance.Colour c : Appearance.COLOURS) {
-            menu.sxw(c.label(), () -> setColour(nodeId, c.theme()), new Tick(c.theme().equals(chosen)));
+            menu.beI(c.label(), () -> setColour(nodeId, c.theme()), new Tick(c.theme().equals(chosen)));
         }
     }
 
@@ -1229,32 +1233,32 @@ final class BrowserWidget extends dws implements dsF {
         });
     }
 
-    private void listMenu(dMg menu, int row) {
+    private void listMenu(dMt menu, int row) {
         if (row < 0 || !(list.rows().get(row) instanceof ResultRows.Entry entry)) {
             optionsMenu(menu); // the title bar, a header or empty space
             return;
         }
         list.select(row);
-        Gcw();
+        OCx();
         IndexHit hit = entry.hit();
-        dMg add = menu.oUy("Add to collection"); // a sub-menu
+        dMt add = menu.sCA("Add to collection"); // a sub-menu
         addRows(add, collections().roots(), hit);
-        if (!collections().roots().isEmpty()) add.xIQ();
-        add.sxw("New collection…", () -> newCollection(null, hit));
+        if (!collections().roots().isEmpty()) add.fpX();
+        add.beI("New collection…", () -> newCollection(null, hit));
         Collections.Collection shown = collectionOf(shownNode);
         Collections.Collection in = shown == null ? null : options.grouped()
                 ? collections().get(groupOwners.get(list.groups().get(entry.group()).title()))
                 : ownerOf(shown, hit);
         if (in != null) {
-            menu.sxw("Remove from “" + in.name() + "”", () -> safely("removing from a collection", () -> {
+            menu.beI("Remove from “" + in.name() + "”", () -> safely("removing from a collection", () -> {
                 collections().remove(in.id(), hit);
                 notice = "Removed from " + in.name();
                 CollectionStore.changed();
             }));
         }
-        if (hit.file() != null) menu.sxw("Show in Finder", () -> panel.revealInFileManager(hit.file()));
-        menu.xIQ();
-        optionsMenu(menu.oUy("List options"));
+        if (hit.file() != null) menu.beI("Show in Explorer", () -> panel.revealInFileManager(hit.file()));
+        menu.fpX();
+        optionsMenu(menu.sCA("List options"));
     }
 
     /** The collection, the shown one or one inside it, that holds the item itself (for a flat list). */
@@ -1266,15 +1270,15 @@ final class BrowserWidget extends dws implements dsF {
 
     // ---------- List options ----------
 
-    private void optionsMenu(dMg menu) {
-        menu.sxw("Group items", () -> setOptions(options.withGrouped(!options.grouped())), new Tick(options.grouped()));
-        menu.sxw("Keep groups open", () -> setOptions(options.withAlwaysOpen(!options.alwaysOpen())), new Tick(options.alwaysOpen()));
-        menu.xIQ();
-        menu.sxw("Sort by name", () -> setOptions(options.withSort(ListOptions.Sort.NAME)), new Tick(options.sort() == ListOptions.Sort.NAME));
-        menu.sxw("Sort by most used", () -> setOptions(options.withSort(ListOptions.Sort.MOST_USED)),
+    private void optionsMenu(dMt menu) {
+        menu.beI("Group items", () -> setOptions(options.withGrouped(!options.grouped())), new Tick(options.grouped()));
+        menu.beI("Keep groups open", () -> setOptions(options.withAlwaysOpen(!options.alwaysOpen())), new Tick(options.alwaysOpen()));
+        menu.fpX();
+        menu.beI("Sort by name", () -> setOptions(options.withSort(ListOptions.Sort.NAME)), new Tick(options.sort() == ListOptions.Sort.NAME));
+        menu.beI("Sort by most used", () -> setOptions(options.withSort(ListOptions.Sort.MOST_USED)),
                 new Tick(options.sort() == ListOptions.Sort.MOST_USED));
-        menu.xIQ();
-        menu.sxw("Forget how often items were used…", () -> confirm("Forget how often items were used?", () -> {
+        menu.fpX();
+        menu.beI("Forget how often items were used…", () -> confirm("Forget how often items were used?", () -> {
             UsageStore.clear();
             arranged = null;
             applyFilter();
@@ -1332,7 +1336,7 @@ final class BrowserWidget extends dws implements dsF {
      * group is under the pointer (a collection inside the shown one), else to the shown one.
      */
     @Override
-    public dKj PDZ(double x, double y, epR data) {
+    public dKt Gef(double x, double y, epD data) {
         String over = null;
         boolean inList = false;
         int group = -1;
@@ -1363,25 +1367,25 @@ final class BrowserWidget extends dws implements dsF {
             dropCollection = over;
             dropInList = over != null && inList;
             dropGroup = over == null ? -1 : group;
-            Gcw();
+            OCx();
         }
-        if (over == null) return super.PDZ(x, y, data);
+        if (over == null) return super.Gef(x, y, data);
         dropData = data;
         return drop;
     }
 
     /** Whether a drag may carry something a collection can hold: the list's own item, or files. */
-    private boolean droppable(epR data) {
-        return data != null && (draggedHit != null || data.sxw(File.class) || data.sxw(java.net.URI.class));
+    private boolean droppable(epD data) {
+        return data != null && (draggedHit != null || data.beI(File.class) || data.beI(java.net.URI.class));
     }
 
     /** What a drop gives a collection: the list's own item, else the files Bitwig can use. */
-    private List<IndexHit> dropped(epR data) {
+    private List<IndexHit> dropped(epD data) {
         if (data == null) return List.of();
         List<File> files = new ArrayList<>();
-        if (data.sxw(File.class)) for (Object o : data.oUy(File.class)) if (o instanceof File f) files.add(f);
-        if (data.sxw(java.net.URI.class)) {
-            for (Object o : data.oUy(java.net.URI.class)) {
+        if (data.beI(File.class)) for (Object o : data.sCA(File.class)) if (o instanceof File f) files.add(f);
+        if (data.beI(java.net.URI.class)) {
+            for (Object o : data.sCA(java.net.URI.class)) {
                 try {
                     if (o instanceof java.net.URI u && "file".equals(u.getScheme())) files.add(new File(u));
                 } catch (IllegalArgumentException notAFile) {
@@ -1399,40 +1403,40 @@ final class BrowserWidget extends dws implements dsF {
     }
 
     /** The drop target over a collection: it shows as highlighted, and a drop adds what the drag carries. */
-    private final class CollectionDrop implements dKj {
+    private final class CollectionDrop implements dKt {
         @Override
-        public dws tUk() {
+        public dwF cCV() {
             return BrowserWidget.this;
         }
 
         @Override
-        public void sxw(dKM enter) {
-            Gcw();
+        public void beI(dKU enter) {
+            OCx();
         }
 
         @Override
-        public HCJ sxw(dKO over) {
-            return dropCollection != null ? HCJ.oUy : HCJ.sxw; // copy, or not here
+        public odK beI(dKW over) {
+            return dropCollection != null ? odK.sCA : odK.beI; // copy, or not here
         }
 
         @Override
-        public void sxw(dKN exit) {
+        public void beI(dKV exit) {
             dropCollection = null;
             dropInList = false;
             dropGroup = -1;
-            Gcw();
+            OCx();
         }
 
         @Override
-        public HCJ sxw(dKQ event) {
+        public odK beI(dKY event) {
             String id = dropCollection;
             dropCollection = null;
             dropInList = false;
             dropGroup = -1;
-            HCJ[] result = {HCJ.sxw};
+            odK[] result = {odK.beI};
             safely("dropping onto a collection", () -> {
                 Collections.Collection c = collections().get(id);
-                epR data = event.PDZ() != null ? event.PDZ() : dropData;
+                epD data = event.Gef() != null ? event.Gef() : dropData;
                 List<IndexHit> hits = dropped(data);
                 if (c == null) return;
                 if (hits.isEmpty()) {
@@ -1444,10 +1448,10 @@ final class BrowserWidget extends dws implements dsF {
                 notice = added == 0 ? "Already in " + c.name() : (added == 1 ? "Added to " : "Added " + added + " to ") + c.name();
                 if (hits.size() == 1 && hits.get(0) == draggedHit) droppedHere = true;
                 if (added > 0) CollectionStore.changed();
-                result[0] = HCJ.oUy;
+                result[0] = odK.sCA;
             });
             dropData = null;
-            Gcw();
+            OCx();
             return result[0];
         }
     }
@@ -1511,7 +1515,7 @@ final class BrowserWidget extends dws implements dsF {
                 contents = new Folders.Contents(List.of(), false);
             }
             Folders.Contents read = contents;
-            FD.sxw(() -> {
+            Fx.beI(() -> {
                 if (token != showing || !panel.live()) return;
                 safely("showing " + folder, () -> {
                     unfiltered = read.groups();
@@ -1542,12 +1546,12 @@ final class BrowserWidget extends dws implements dsF {
             }
             List<SideTree.Child> children = new ArrayList<>(subfolders.size());
             for (File f : subfolders) children.add(new SideTree.Child(PLACE + f.getPath(), f.getName(), -1));
-            FD.sxw(() -> {
+            Fx.beI(() -> {
                 if (!panel.live()) return;
                 safely("listing " + folder, () -> {
                     side.children(nodeId, children, true);
                     clampScroll();
-                    Gcw();
+                    OCx();
                 });
             });
         });
@@ -1557,7 +1561,7 @@ final class BrowserWidget extends dws implements dsF {
         String id = history.back(this::exists);
         if (id == null) return false;
         show(id, false);
-        Gcw();
+        OCx();
         return true;
     }
 
@@ -1565,21 +1569,21 @@ final class BrowserWidget extends dws implements dsF {
         String id = history.forward(this::exists);
         if (id == null) return false;
         show(id, false);
-        Gcw();
+        OCx();
         return true;
     }
 
     /** One row per collection, ticked where the item is; a collection with collections inside is a sub-menu. */
-    private void addRows(dMg menu, List<Collections.Collection> level, IndexHit hit) {
+    private void addRows(dMt menu, List<Collections.Collection> level, IndexHit hit) {
         for (Collections.Collection c : level) {
             Tick in = new Tick(collections().contains(c.id(), hit));
             Runnable action = () -> safely("adding to a collection", () -> toggle(c, hit));
             if (c.children().isEmpty()) {
-                menu.sxw(c.name(), action, in);
+                menu.beI(c.name(), action, in);
             } else {
-                dMg sub = menu.oUy(c.name());
-                sub.sxw("“" + c.name() + "” itself", action, in);
-                sub.xIQ();
+                dMt sub = menu.sCA(c.name());
+                sub.beI("“" + c.name() + "” itself", action, in);
+                sub.fpX();
                 addRows(sub, c.children(), hit);
             }
         }
@@ -1636,37 +1640,37 @@ final class BrowserWidget extends dws implements dsF {
 
     /** Bitwig's small dialog with a text field: OK passes the name on (a blank one keeps the dialog open). */
     private void askName(String title, String initial, Consumer<String> done) {
-        eea text = initial == null ? new eea(64) : new eea(initial); // the field's text
-        eeP field = eeP.t3(text);    // a one-line editor on it (6.1.4: ecV.hUR)
-        dXW body = dXW.vKZ();        // a column (6.1.4: dWb.qFI)
-        body.gs(field);
-        dvk dialog = dvk.ibR();      // 6.1.4: dtX.ycx
-        dialog.oWP(title);           // the title (6.1.4: MJ)
-        dialog.FUU((dws) body);      // the content, as a widget: FUU(dXW) is another method (6.1.4: IwV((dve) body))
-        dialog.GKD(true);            // show OK (6.1.4: BDm)
-        dialog.sPF(true);            // show Cancel (6.1.4: jFL)
-        dialog.oUy((dzS) field);     // the field has the focus (6.1.4: Hnt)
-        dialog.Skw.oUy(() -> safely("naming a collection", () -> { // OK (6.1.4: ODA.Hnt)
-            String name = text.cyM();
+        edI text = initial == null ? new edI(64) : new edI(initial); // the field's text
+        eey field = eey.Anf(text);    // a one-line editor on it (6.1.4: ecV.hUR)
+        dXL body = dXL.sSO();        // a column (6.1.4: dWb.qFI)
+        body.IvP(field);
+        dvv dialog = dvv.qzt();      // 6.1.4: dtX.ycx
+        dialog.neH(title);           // the title (6.1.4: MJ)
+        dialog.BBg((dwF) body);      // the content, as a widget: BBg(dXL) is another method (6.1.4: IwV((dve) body))
+        dialog.Bqd(true);            // show OK (6.1.4: BDm)
+        dialog.Ml2(true);            // show Cancel (6.1.4: jFL)
+        dialog.sCA((dAc) field);     // the field has the focus (6.1.4: Hnt)
+        dialog.SQL.sCA(() -> safely("naming a collection", () -> { // OK (6.1.4: ODA.Hnt)
+            String name = text.unz();
             if (name == null || name.isBlank()) return;
-            dialog.ke_();            // close (6.1.4: ke_)
+            dialog.kf_();            // close (6.1.4: ke_)
             done.accept(name);
         }));
-        dialog.upb((dws) this);      // show it, next to this widget (6.1.4: FzB)
+        dialog.MgQ((dwF) this);      // show it, next to this widget (6.1.4: FzB)
     }
 
     /** Bitwig's small dialog asking OK or Cancel. */
     private void confirm(String title, Runnable action) {
-        dvk dialog = dvk.ibR();
-        dialog.oWP(title);
-        dialog.FUU((dws) dXW.vKZ()); // an empty content
-        dialog.GKD(true);
-        dialog.sPF(true);
-        dialog.Skw.oUy(() -> safely("confirming", () -> {
-            dialog.ke_();
+        dvv dialog = dvv.qzt();
+        dialog.neH(title);
+        dialog.BBg((dwF) dXL.sSO()); // an empty content
+        dialog.Bqd(true);
+        dialog.Ml2(true);
+        dialog.SQL.sCA(() -> safely("confirming", () -> {
+            dialog.kf_();
             action.run();
         }));
-        dialog.upb((dws) this);
+        dialog.MgQ((dwF) this);
     }
 
     // ---------- Failures ----------

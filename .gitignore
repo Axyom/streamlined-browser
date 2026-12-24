@@ -5,3 +5,5 @@
 *.tsv.gz
 .DS_Store
 /dev/
+/out/
+__pycache__/

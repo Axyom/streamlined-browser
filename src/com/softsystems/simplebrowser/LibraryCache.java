@@ -103,7 +103,7 @@ final class LibraryCache {
 
     private static List<IndexHit> filter(Category category, List<IndexHit> all) {
         List<IndexHit> shown = new ArrayList<>();
-        for (IndexHit hit : all) if (category.shows.test(hit)) shown.add(hit);
+        for (IndexHit hit : all) if (category.kinds.contains(hit.kind()) && category.shows.test(hit)) shown.add(hit);
         return shown;
     }
 

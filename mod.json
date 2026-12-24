@@ -4,15 +4,15 @@
     "id": "simple-browser",
     "name": "Browser: Simple Browser",
     "area": "Browser",
-    "version": "0.1.0-dev.10",
+    "version": "0.1.0-dev.10-win.1",
     "author": "Softsystems",
     "description": "An Ableton-style browser: a sidebar of categories beside a grouped list, with instant search, keyboard control and sample preview. Choose it under Browser view in Settings > Mods",
     "documentation": "readme"
   },
   "built_against": {
-    "bitwig_version": "6.1.10",
-    "platform": "macos",
-    "architecture": "universal"
+    "bitwig_version": "6.1.7",
+    "platform": "windows",
+    "architecture": "x64"
   },
   "resources": {
     "data": {
@@ -20,10 +20,17 @@
       "path": "data",
       "persistence": "preserve"
     },
-    "readme": { "kind": "file", "path": "README.md", "media_type": "text/markdown" }
+    "readme": {
+      "kind": "file",
+      "path": "README.md",
+      "media_type": "text/markdown"
+    }
   },
   "requires": [
-    { "id": "browser-framework", "min_version": "0.4.0-dev.1" }
+    {
+      "id": "browser-framework",
+      "min_version": "0.4.0-dev.1"
+    }
   ],
   "registrations": [
     {

@@ -44,7 +44,7 @@ public final class Folders {
 
     /** The folder's subfolders, by name; hidden ones (starting with a dot) left out. Empty when it can't be read. */
     public static List<File> subfolders(File dir) {
-        File[] all = dir.listFiles(f -> f.isDirectory() && !f.getName().startsWith("."));
+        File[] all = dir.listFiles(f -> f.isDirectory() && !f.isHidden() && !f.getName().startsWith("."));
         List<File> out = all == null ? new ArrayList<>() : new ArrayList<>(List.of(all));
         out.sort(BY_NAME);
         return out;

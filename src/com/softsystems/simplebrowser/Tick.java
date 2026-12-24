@@ -1,15 +1,15 @@
 package com.softsystems.simplebrowser;
 
-import bitwig.obf.BVh;
-import bitwig.obf.rp2;
+import bitwig.obf.NVD;
+import bitwig.obf.lIU;
 
 /**
- * A menu row's tick, for Bitwig's own tick rows (6.1.10 {@code dMg.sxw(String, Runnable, rp2)}),
+ * A menu row's tick, for Bitwig's own tick rows (6.1.7 {@code dMt.beI(String, Runnable, lIU)}),
  * which keep the labels lined up whether ticked or not. The value is fixed: menus are built afresh
  * on every right-click, and the row's action changes the setting itself. Not observable, so the
- * row reads it once (dLw.sxw(rp2)).
+ * row reads it once (dLH.beI(lIU)).
  */
-final class Tick implements rp2 {
+final class Tick implements lIU {
     private final boolean on;
 
     Tick(boolean on) {
@@ -47,10 +47,10 @@ final class Tick implements rp2 {
     }
 
     @Override
-    public void addListener(BVh listener) {
+    public void addListener(NVD listener) {
     }
 
     @Override
-    public void removeListener(BVh listener) {
+    public void removeListener(NVD listener) {
     }
 }
