@@ -47,6 +47,8 @@ Coming next: adding folders of your own to Places.
 - Built against Bitwig 6.1.7 (Windows, x64).
 - Needs Framework: Browser 0.4.0-dev.1 or later (which brings Framework: Settings).
 
+**Not tested on Windows yet:** drag and drop, right-click menus and creating collections.
+
 ## Install
 
 In Patchbay, open **Mods › Add Mod…** and pick the ZIP. Restart Bitwig from Patchbay, then choose **Settings › Mods › Browser › Browser view: Streamlined Browser**.
