@@ -73,6 +73,13 @@ public final class ModelTest {
         eq("Some/Folder", Category.groupOfNode("cat:SAMPLES/Some/Folder"), "a title with a slash survives");
         eq(null, Category.groupOfNode("cat:PLUGINS"), "the category's own node has no group");
         eq(null, Category.ofNode("coll:1"), "not a category");
+        List<IndexHit> plugins = List.of(plugin("Diva", "u-he", "instrument", "clap"), plugin("Pro-Q 3", "FabFilter", "audio", "vst3"));
+        eq(List.of("Audio FX", "Instruments"), titles(Grouping.group(plugins, Category.PLUGINS.groupOf(false))), "plug-ins by type by default");
+        eq(List.of("FabFilter", "u-he"), titles(Grouping.group(plugins, Category.PLUGINS.groupOf(true))), "plug-ins by company when asked");
+        truth(Category.PLUGINS.subgroupOf(false) == null && Category.PLUGINS.subgroupOf(true) != null, "only companies split again");
+        truth(!Category.available("cat:PLUGINS/u-he", false) && Category.available("cat:PLUGINS/u-he", true), "a company needs the setting");
+        truth(Category.available("cat:PLUGINS/Audio FX", false) && !Category.available("cat:PLUGINS/Audio FX", true), "a type needs it off");
+        truth(Category.available("cat:PLUGINS", false) && Category.available("cat:SAMPLES/u-he", false), "other nodes always exist");
     }
 
     static void rows() {

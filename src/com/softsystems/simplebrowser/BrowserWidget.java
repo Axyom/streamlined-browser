@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import bitwig.obf.Fx; // runs code on Bitwig's UI thread (6.1.4: Fq)
 import bitwig.obf.dLf; // a mouse press (6.1.4: dJH)
@@ -167,6 +168,7 @@ final class BrowserWidget extends dwF implements dsS {
     private List<Group> arrangedFrom;
     private ListOptions arrangedWith;
     private final Runnable collectionsListener = () -> safely("showing the changed collections", this::collectionsChanged);
+    private final Runnable companiesListener = () -> safely("changing the plug-in groups", this::companiesChanged);
     private final Runnable appearanceListener = () -> safely("showing the changed icons", () -> {
         if (panel.live()) OCx();
     });
@@ -199,6 +201,8 @@ final class BrowserWidget extends dwF implements dsS {
         panel.onDispose(() -> CollectionStore.unlisten(collectionsListener));
         AppearanceStore.listen(appearanceListener);
         panel.onDispose(() -> AppearanceStore.unlisten(appearanceListener));
+        Companies.listen(companiesListener);
+        panel.onDispose(() -> Companies.unlisten(companiesListener));
         String last = SimpleBrowser.SETTINGS.get(LAST_NODE, Category.INSTRUMENTS.nodeId());
         go(exists(last) ? last : Category.INSTRUMENTS.nodeId());
     }
@@ -265,7 +269,7 @@ final class BrowserWidget extends dwF implements dsS {
     /** Fills the list (and the category's sidebar children) from the category's items. */
     private void fill(Category category, String group, String nodeId, List<IndexHit> items) {
         long started = System.nanoTime();
-        List<Group> groups = Grouping.group(items, category.groupOf);
+        List<Group> groups = Grouping.group(items, category.groupOf(Companies.shown()));
         setChildren(category, groups, items.size());
         List<Group> shown = groups;
         if (group != null) {
@@ -273,7 +277,8 @@ final class BrowserWidget extends dwF implements dsS {
             for (Group g : groups) if (g.title().equalsIgnoreCase(group)) match = g;
             List<IndexHit> inGroup = match == null ? List.of() : match.items();
             String groupTitle = match == null ? group : match.title();
-            shown = category.subgroupOf == null ? Grouping.single(groupTitle, inGroup) : Grouping.group(inGroup, category.subgroupOf);
+            Function<IndexHit, String> split = category.subgroupOf(Companies.shown());
+            shown = split == null ? Grouping.single(groupTitle, inGroup) : Grouping.group(inGroup, split);
             side.expand(category.nodeId(), true);
         }
         side.select(nodeId); // a child node exists only once its category's groups are known
@@ -311,7 +316,7 @@ final class BrowserWidget extends dwF implements dsS {
         LibraryCache.load(panel, category, false, items -> {
             if (!panel.live()) return;
             safely("listing " + category.label, () -> {
-                setChildren(category, Grouping.group(items, category.groupOf), items.size());
+                setChildren(category, Grouping.group(items, category.groupOf(Companies.shown())), items.size());
                 clampScroll();
                 OCx();
             });
@@ -1322,9 +1327,20 @@ final class BrowserWidget extends dwF implements dsS {
         show(nodeId, false);
     }
 
+    /** Plug-ins group by company or by type now: redo its sidebar groups, and the list if it shows them. */
+    private void companiesChanged() {
+        Category plugins = Category.PLUGINS;
+        String shown = side.selected();
+        List<IndexHit> known = LibraryCache.known(plugins);
+        if (known != null) setChildren(plugins, Grouping.group(known, plugins.groupOf(Companies.shown())), known.size());
+        if (Category.ofNode(shown) == plugins) go(exists(shown) ? shown : plugins.nodeId());
+        clampScroll();
+        OCx();
+    }
+
     private boolean exists(String nodeId) {
         if (nodeId != null && nodeId.startsWith(PLACE)) return folderOf(nodeId).isDirectory();
-        return nodeId != null && (Category.ofNode(nodeId) != null || collectionOf(nodeId) != null);
+        return nodeId != null && (Category.ofNode(nodeId) != null ? Category.available(nodeId, Companies.shown()) : collectionOf(nodeId) != null);
     }
 
     // ---------- Dropping onto a collection ----------

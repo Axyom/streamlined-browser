@@ -17,6 +17,8 @@ import bml.browser.IndexHit;
  */
 public final class Grouping {
     public static final String OTHER = "Other";
+    /** The titles {@link #byDeviceType} gives. */
+    static final List<String> DEVICE_TYPES = List.of("Instruments", "Audio FX", "Note FX");
 
     private Grouping() {
     }
