@@ -16,6 +16,7 @@ public final class ModelTest {
 
     public static void main(String[] args) {
         grouping();
+        formats();
         categories();
         rows();
         sideTree();
@@ -57,6 +58,27 @@ public final class ModelTest {
         eq("", Grouping.byFolder(device("Polymer", "Synth", "instrument")), "no file: no folder");
         eq(List.of(), Grouping.single("x", List.of()), "single of nothing is no group");
         eq(1, Grouping.single("u-he", hits).size(), "single makes one group");
+    }
+
+    static IndexHit copy(String name, String vendor, String format, String path, String id) {
+        return new IndexHit(null, name, "plugins", path + "\n" + id, vendor, "", format, "audio");
+    }
+
+    static void formats() {
+        IndexHit clap = copy("Crisp", "Acme", "clap", "a.clap", "1"), vst3 = copy("Crisp", "ACME", "vst3", "a.vst3", "2"), vst2 = copy("Crisp", "Acme", "vst2", "a.dll", "3");
+        eq(List.of(clap), Formats.best(List.of(vst2, vst3, clap)), "CLAP first");
+        eq(List.of(vst3), Formats.best(List.of(vst2, vst3)), "then VST3");
+        eq(List.of(vst2), Formats.best(List.of(vst2)), "a VST2 alone stays");
+        IndexHit other = copy("Crisp", "Other", "vst2", "o.dll", "4");
+        eq(List.of(clap, other), Formats.best(List.of(clap, other)), "another vendor's plug-in of the same name stays");
+        IndexHit x86 = copy("Pan", "S", "vst2", "C:\\Program Files (x86)\\V\\x86\\Pan.dll", "9"), x64 = copy("Pan", "S", "vst2", "C:\\Program Files (x86)\\V\\x64\\Pan.dll", "9");
+        eq(List.of(x64), Formats.best(List.of(x86, x64)), "the 64-bit copy");
+        IndexHit named = copy("pp-x64", "A", "vst2", "pp-x64.dll", "7"), plain = copy("pp", "A", "vst2", "pp.dll", "7");
+        eq(List.of(named), Formats.best(List.of(plain, named)), "a build in the name is the same plug-in");
+        IndexHit mono = copy("Comp", "W", "vst3", "w.vst3", "m"), stereo = copy("Comp", "W", "vst3", "w.vst3", "s");
+        eq(List.of(mono, stereo), Formats.best(List.of(mono, stereo)), "one format, different IDs: both stay");
+        IndexHit unknown = copy("Crisp", "Acme", "xyz", "a.xyz", "5");
+        eq(List.of(vst2), Formats.best(List.of(unknown, vst2)), "an unknown format comes last");
     }
 
     static void categories() {

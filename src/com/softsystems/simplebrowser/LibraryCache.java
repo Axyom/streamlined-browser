@@ -12,6 +12,7 @@ import bml.browser.IndexHit;
 import bml.browser.Panel;
 import com.softsystems.simplebrowser.model.Category;
 import com.softsystems.simplebrowser.model.CompleteListing;
+import com.softsystems.simplebrowser.model.Formats;
 
 /**
  * The library items each category shows, asked of Bitwig's library through Framework: Browser
@@ -104,7 +105,7 @@ final class LibraryCache {
     private static List<IndexHit> filter(Category category, List<IndexHit> all) {
         List<IndexHit> shown = new ArrayList<>();
         for (IndexHit hit : all) if (category.kinds.contains(hit.kind()) && category.shows.test(hit)) shown.add(hit);
-        return shown;
+        return category == Category.PLUGINS ? Formats.best(shown) : shown;
     }
 
     /** Counts by kind, format and device type, for the log. */

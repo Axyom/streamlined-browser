@@ -2,7 +2,7 @@
 
 An Ableton-style browser for Bitwig Studio: a sidebar of collections, categories and places beside a grouped list, built on Patchbay's Framework: Browser.
 
-**Unofficial Windows port of 0.1.0-dev.10 (0.1.0-dev.10-win.2).** Original by [drowld](https://github.com/drowld/simple-browser). Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
+**Unofficial Windows port of 0.1.0-dev.10 (0.1.0-dev.10-win.3).** Original by [drowld](https://github.com/drowld/simple-browser). Choose **Settings > Mods > Browser > Browser view: Simple Browser**. **Standard** brings Bitwig's browser back.
 
 - **Sidebar:** CATEGORIES: Instruments, Audio FX, Note FX, Plug-ins, Presets, Samples, Clips.
   - Click a category to see everything in it as open groups: devices by category, plug-ins by Instruments, Audio FX and Note FX, presets, samples and clips by folder.
@@ -54,6 +54,7 @@ In Patchbay, open **Mods › Add Mod…** and pick the ZIP. Restart Bitwig from 
 - Bitwig's internal names translated from 6.1.10 (macOS) to 6.1.7 (Windows).
 - Browser icons draw in Bitwig's own colours; tinted, they came out as plain squares.
 - Plug-ins, Presets, Samples and Clips leave out the devices and plug-ins the library adds to every listing.
+- A plug-in installed in several formats is listed once: CLAP, else VST3, else VST2 (and 64-bit before 32-bit). Bitwig's own browser still lists every format.
 - Plug-ins are grouped by type; grouping by company is a setting, off by default.
 - Hidden Windows folders are left out of Places. "Finder" is "Explorer", Cmd is Ctrl.
 
