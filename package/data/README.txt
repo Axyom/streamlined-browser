@@ -1,1 +1,1 @@
-Simple Browser keeps your collections here, in collections.json.
+Streamlined Browser keeps your collections here, in collections.json.

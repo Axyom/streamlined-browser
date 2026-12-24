@@ -34,7 +34,7 @@ public final class SearchHooks {
         try {
             if (browser != null && ViewSearch.focus(browser)) return;
         } catch (Throwable t) {
-            SimpleBrowser.MOD.log("focusing the Simple Browser's search field failed", t);
+            SimpleBrowser.MOD.log("focusing the Streamlined Browser's search field failed", t);
         }
         field.jj_();
     }

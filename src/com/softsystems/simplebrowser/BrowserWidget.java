@@ -127,7 +127,7 @@ final class BrowserWidget extends dwF implements dsS {
     private static final String PLACE = "place:"; // + a folder's path: its sidebar node
     /** Reads folders off Bitwig's UI thread, one at a time. */
     private static final ExecutorService DISK = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "Simple Browser folders");
+        Thread t = new Thread(r, "Streamlined Browser folders");
         t.setDaemon(true);
         return t;
     });

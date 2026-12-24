@@ -20,7 +20,7 @@ public final class Companies implements PreferenceProvider {
     public void declare(Preferences preferences) {
         // The same IDs as Framework: Browser's own section, so the checkbox joins it.
         Section browser = preferences.section(preferences.page("mods", "Mods"), "browser-framework", "Browser");
-        preferences.checkbox("group_by_company", "Simple Browser: group plug-ins by company")
+        preferences.checkbox("group_by_company", "Streamlined Browser: group plug-ins by company")
                    .in(browser)
                    .value(Companies::shown, Companies::show);
     }
